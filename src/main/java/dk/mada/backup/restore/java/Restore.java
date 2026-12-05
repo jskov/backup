@@ -3,7 +3,9 @@ package dk.mada.backup.restore.java;
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
 import dk.mada.backup.BackupCreator;
+import dk.mada.backup.cli.HumanByteCount;
 import dk.mada.backup.restore.java.BackupSet.Archive;
+import dk.mada.backup.restore.java.BackupSet.BackupMetadata;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
 import dk.mada.backup.restore.java.BackupSet.DataFile;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
@@ -17,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,11 +51,6 @@ public final class Restore implements Callable<Integer> {
     //    private static final int FILE_READ_BUFFER_SIZE = 16*8192; // 55s
     // parallelStreams: 27
 
-    private static final String BACKUP_NAME = "# @name:";
-    private static final String VERSION = "@@VERSION@@";
-    private static final String BACKUP_KEY_ID = "@@BACKUP_KEY_ID@@";
-    private static final String BACKUP_DATE_TIME = "@@BACKUP_DATE_TIME@@";
-
     @Deprecated
     @Nullable LocalBackupSet data;
 
@@ -72,23 +70,29 @@ public final class Restore implements Callable<Integer> {
     @Command(name = "info", description = "Print information about backup set")
     void infoSet(@Mixin BaseArgs baseArgs, @Option(names = "--full") boolean full) {
         LocalBackupSet backup = baseArgs.readAndParseData();
-        BackupSet backupSetData = backup.backupSetData();
+        BackupSet bsData = backup.backupSetData();
+        BackupMetadata md = bsData.backupMetadata();
 
-        println("Backup " + BACKUP_NAME + "\n" + "made with backup version " + VERSION + "\n" + "created on "
-                + BACKUP_DATE_TIME + "\n" + "original size @@BACKUP_INPUT_SIZE@@" + "\n" + "encrypted with key id "
-                + BACKUP_KEY_ID + "\n");
+        long originalSize = bsData.files().stream().mapToLong(df -> df.size()).sum();
+        logger.info("Backup '{}'", md.name());
+        logger.info(" made with backup version {}", md.version());
+        logger.info(" created on {}", md.time().format(DateTimeFormatter.ofPattern("yyyy.MM.d-HHmm")));
+        logger.info(" original size {}", HumanByteCount.humanReadableByteCount(originalSize));
+        logger.info(" encrypted with key id {}", md.gpgKeyId());
 
         if (!full) {
-            println(backupSetData.crypts().size() + " crypted archive(s) contains "
-                    + backupSetData.files().size() + " files in "
-                    + backupSetData.archives().size() + " nested archives\n");
+            logger.info(
+                    " {} crypted archive(s) contains {} files in {} nested archives",
+                    +bsData.crypts().size(),
+                    bsData.files().size(),
+                    bsData.archives().size());
         } else {
-            println("Crypts (" + backupSetData.crypts().size() + ")");
-            println(" " + backupSetData.crypts().stream().map(Crypt::pretty).collect(Collectors.joining("\n ")));
-            println("Archives (" + backupSetData.archives().size() + ")");
-            println(" " + backupSetData.archives().stream().map(Archive::pretty).collect(Collectors.joining("\n ")));
-            println("Files (" + backupSetData.files().size() + ")");
-            println(" " + backupSetData.files().stream().map(DataFile::pretty).collect(Collectors.joining("\n ")));
+            logger.info("Crypts ({})", bsData.crypts().size());
+            logger.info(" {}", bsData.crypts().stream().map(Crypt::pretty).collect(Collectors.joining("\n ")));
+            logger.info("Archives ({})", bsData.archives().size());
+            logger.info(" {}", bsData.archives().stream().map(Archive::pretty).collect(Collectors.joining("\n ")));
+            logger.info("Files ({})", bsData.files().size());
+            logger.info(" {}", bsData.files().stream().map(DataFile::pretty).collect(Collectors.joining("\n ")));
         }
     }
 
@@ -155,7 +159,7 @@ public final class Restore implements Callable<Integer> {
 
     @SuppressWarnings("unused")
     void cmdVerifyJotta(BackupSet backupSet, String path) {
-        info("Checking backup files at Jotta cloud path " + path);
+        logger.info("Checking backup files at Jotta cloud path {}" + path);
 
         String out = runExternalCmd(List.of("jotta-cli", "ls", "-l", "-a", path));
 
@@ -177,23 +181,29 @@ public final class Restore implements Callable<Integer> {
             String jottaMd5sum = jottaData.get(name);
             if (jottaMd5sum == null) {
                 foundBadChecksum++;
-                info(name + " [missing]" + bad);
+                logger.info("{}{} [missing]", name, bad);
                 // FIXME below
             } else if (jottaMd5sum.equals(c.md5().hex())) {
-                info(name + ok);
+                logger.info("{}{}", name, ok);
             } else {
                 foundBadChecksum++;
-                info(name + bad);
+                logger.info("{}{}", name, bad);
             }
         }
 
         boolean failed = foundBadChecksum != 0;
-        exit(failed, failed ? ("Jotta backup has " + foundBadChecksum + " bad files") : "Jotta backup matches!");
+        if (failed) {
+            logger.warn("Jotta backup has {} bad files", foundBadChecksum);
+            exitFail();
+        } else {
+            logger.info("Jotta backup matches!");
+            exitSuccess();
+        }
     }
 
     @SuppressWarnings("unused")
     private void usage() {
-        exit("""
+        logger.info("""
                 Usage:
                  restore [cmd]
 
@@ -211,6 +221,7 @@ public final class Restore implements Callable<Integer> {
                   verify -f dir      verifies decrypted and unpacked files in dir
                   verify -s          decrypts and verifies files via streaming - prompts password
                   verify -j path     verifies MD5 checksum of backup files at Jotta path""");
+        exitFail();
     }
 
     private Xxh3 xxhSum(Path file) {
@@ -253,20 +264,11 @@ public final class Restore implements Callable<Integer> {
         return new CommandLine(new Restore()).execute(args);
     }
 
-    private void exit(String msg) {
-        exit(false, msg);
+    private void exitSuccess() {
+        System.exit(0);
     }
 
-    private void exit(boolean failed, String msg) {
-        info(msg);
-        System.exit(failed ? 1 : 0);
-    }
-
-    private static void info(String msg) {
-        System.out.println(msg);
-    }
-
-    private static void println(String msg) {
-        System.out.println(msg);
+    private void exitFail() {
+        System.exit(1);
     }
 }
