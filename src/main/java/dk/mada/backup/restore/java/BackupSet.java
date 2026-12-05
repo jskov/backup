@@ -188,7 +188,8 @@ public record BackupSet(
      * @param name the name of the file
      */
     public record Crypt(long size, Xxh3 xxh, Md5 md5, String name) {
-        String pretty() {
+        /** {@return information about instance for console} */
+        public String asInfo() {
             return xxh.hex() + " " + md5.hex() + String.format(" %10d %s", size, name);
         }
     }
@@ -201,7 +202,8 @@ public record BackupSet(
      * @param name the name of the file
      */
     public record Archive(long size, Xxh3 xxh, String name) {
-        String pretty() {
+        /** {@return information about instance for console} */
+        public String asInfo() {
             return xxh.hex() + String.format(" %10d %s", size, name);
         }
     }
@@ -214,7 +216,8 @@ public record BackupSet(
      * @param name the name of the file
      */
     public record DataFile(long size, Xxh3 xxh, String name) {
-        String pretty() {
+        /** {@return information about instance for console} */
+        public String asInfo() {
             return xxh.hex() + String.format(" %10d %s", size, name);
         }
     }

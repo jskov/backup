@@ -3,11 +3,8 @@ package dk.mada.backup.restore.java;
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
 import dk.mada.backup.BackupCreator;
-import dk.mada.backup.cli.HumanByteCount;
-import dk.mada.backup.restore.java.BackupSet.Archive;
-import dk.mada.backup.restore.java.BackupSet.BackupMetadata;
+import dk.mada.backup.restore.cmds.Info;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
-import dk.mada.backup.restore.java.BackupSet.DataFile;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.backup.types.Xxh3;
 import dk.mada.logging.LoggerConfig;
@@ -19,7 +16,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,7 +37,7 @@ import picocli.CommandLine.ScopeType;
         version = "@@VERSION@@",
         description = "Restore (or verify) mada backup set.",
         scope = ScopeType.INHERIT,
-        subcommands = dk.mada.backup.restore.java.Restore.Verify.class)
+        subcommands = {Info.class, dk.mada.backup.restore.java.Restore.Verify.class})
 public final class Restore implements Callable<Integer> {
     private static final Logger logger = LoggerFactory.getLogger(BackupCreator.class);
     /** File reading buffer size. */
@@ -65,35 +61,6 @@ public final class Restore implements Callable<Integer> {
     @Override
     public Integer call() throws Exception { // your business logic goes here...
         return 0;
-    }
-
-    @Command(name = "info", description = "Print information about backup set")
-    void infoSet(@Mixin BaseArgs baseArgs, @Option(names = "--full") boolean full) {
-        LocalBackupSet backup = baseArgs.readAndParseData();
-        BackupSet bsData = backup.backupSetData();
-        BackupMetadata md = bsData.backupMetadata();
-
-        long originalSize = bsData.files().stream().mapToLong(df -> df.size()).sum();
-        logger.info("Backup '{}'", md.name());
-        logger.info(" made with backup version {}", md.version());
-        logger.info(" created on {}", md.time().format(DateTimeFormatter.ofPattern("yyyy.MM.d-HHmm")));
-        logger.info(" original size {}", HumanByteCount.humanReadableByteCount(originalSize));
-        logger.info(" encrypted with key id {}", md.gpgKeyId());
-
-        if (!full) {
-            logger.info(
-                    " {} crypted archive(s) contains {} files in {} nested archives",
-                    +bsData.crypts().size(),
-                    bsData.files().size(),
-                    bsData.archives().size());
-        } else {
-            logger.info("Crypts ({})", bsData.crypts().size());
-            logger.info(" {}", bsData.crypts().stream().map(Crypt::pretty).collect(Collectors.joining("\n ")));
-            logger.info("Archives ({})", bsData.archives().size());
-            logger.info(" {}", bsData.archives().stream().map(Archive::pretty).collect(Collectors.joining("\n ")));
-            logger.info("Files ({})", bsData.files().size());
-            logger.info(" {}", bsData.files().stream().map(DataFile::pretty).collect(Collectors.joining("\n ")));
-        }
     }
 
     public static class BaseArgs {
