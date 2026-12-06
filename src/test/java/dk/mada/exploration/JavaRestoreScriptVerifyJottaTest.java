@@ -2,6 +2,7 @@ package dk.mada.exploration;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * This test must be run in a context where jotta-cli is available and connected.
  * <pre>./gradlew test --tests JavaRestoreScriptVerifyJottaTest</pre>
  */
+@Disabled("Only used for manual exploration")
 @EnabledIfEnvironmentVariable(named = "USER", matches = "jskov")
 public class JavaRestoreScriptVerifyJottaTest {
     /** Test data. */

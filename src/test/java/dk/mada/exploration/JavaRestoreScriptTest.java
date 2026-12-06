@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dk.mada.backup.restore.java.Restore;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * Test java-based restore script on local real data sets for exploration.
  */
+@Disabled("Only used for manual exploration")
 @EnabledIfEnvironmentVariable(named = "USER", matches = "jskov", disabledReason = "Test data only available locally")
 public class JavaRestoreScriptTest {
     /** Test data. */

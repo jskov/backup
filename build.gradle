@@ -128,9 +128,6 @@ tasks.register('acceptTest', Test) {
     }
 
     testLogging.showStandardStreams = true
-
-    // Maybe work around test problems on GH? 
-    forkEvery 1
 }
 
 tasks.named('check').configure {
