@@ -190,7 +190,7 @@ public record BackupSet(
     public record Crypt(long size, Xxh3 xxh, Md5 md5, String name) {
         /** {@return information about instance for console} */
         public String asInfo() {
-            return xxh.hex() + " " + md5.hex() + String.format(" %10d %s", size, name);
+            return String.format("%s %s        %s", name, xxh.hex(), size);
         }
     }
 
@@ -204,7 +204,7 @@ public record BackupSet(
     public record Archive(long size, Xxh3 xxh, String name) {
         /** {@return information about instance for console} */
         public String asInfo() {
-            return xxh.hex() + String.format(" %10d %s", size, name);
+            return String.format("%s %s        %s", name, xxh.hex(), size);
         }
     }
 
@@ -218,7 +218,7 @@ public record BackupSet(
     public record DataFile(long size, Xxh3 xxh, String name) {
         /** {@return information about instance for console} */
         public String asInfo() {
-            return xxh.hex() + String.format(" %10d %s", size, name);
+            return String.format("%s %s        %s", name, xxh.hex(), size);
         }
     }
 
