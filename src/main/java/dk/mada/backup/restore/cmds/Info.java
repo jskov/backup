@@ -22,7 +22,7 @@ import picocli.CommandLine.Option;
  * Prints information about the backup set's content.
  */
 @Command(name = "info", description = "Print information about backup set")
-public class Info implements Runnable {
+public final class Info implements Runnable {
     private static final Logger logger = LoggerFactory.getLogger(Info.class);
 
     /** Command base arguments. */
@@ -43,7 +43,7 @@ public class Info implements Runnable {
 
     @Override
     public void run() {
-        LocalBackupSet backup = baseArgs.readAndParseData();
+        LocalBackupSet backup = baseArgs.backupSetMetadata();
         BackupSet bsData = backup.backupSetData();
         BackupMetadata md = bsData.backupMetadata();
 

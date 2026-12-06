@@ -63,19 +63,23 @@ public final class Restore implements Callable<Integer> {
         return 0;
     }
 
-    public static class BaseArgs {
+    /** Restore operation base arguments. */
+    public static final class BaseArgs {
+        /** Location of the backup set (script). */
         @Option(
                 names = {"-b", "--backup-set"},
                 required = true,
                 description = "Define the location of the backup set")
         private Path argBackupSet;
 
+        /** Target directory for restore (may not be required by all commands). */
         @Option(
                 names = {"-d", "--target-directory"},
                 description = "Define the target directory for restore/verification")
         @Nullable private Path argDirectory;
 
-        Path targetDir() {
+        /** FIXME: Urrg, not happy with this one - will eat baby at some time. */
+        Path targetDirWithFallbackToBackupDir() {
             if (argDirectory != null) {
                 return argDirectory;
             }
@@ -83,7 +87,8 @@ public final class Restore implements Callable<Integer> {
             return Objects.requireNonNull(argBackupSet.getParent());
         }
 
-        public LocalBackupSet readAndParseData() {
+        /** {@return metadata from the backup set} */
+        public LocalBackupSet backupSetMetadata() {
             return LocalBackupSet.newFromRestoreScript(argBackupSet);
         }
     }
@@ -97,14 +102,14 @@ public final class Restore implements Callable<Integer> {
 
         @Override
         public void run() {
-            System.out.println("SEE mixin " + a);
+            logger.info("TODO: implement");
         }
     }
 
     @Command(name = "archives", description = "Verification of backup set archives")
     int verifySet(@Mixin BaseArgs baseArgs) {
-        Path target = baseArgs.targetDir();
-        LocalBackupSet backup = baseArgs.readAndParseData();
+        Path target = baseArgs.targetDirWithFallbackToBackupDir();
+        LocalBackupSet backup = baseArgs.backupSetMetadata();
         logger.info("Verify encryped files of backup set {} at {}", backup.restoreScript(), target);
 
         Instant start = Instant.now();
