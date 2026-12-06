@@ -7,11 +7,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Runs restore of a backup, both as script and java.
  */
 public final class MakeRestore {
+    private static final Logger logger = LoggerFactory.getLogger(MakeRestore.class);
+
+    /** Prevents instantiation. */
     private MakeRestore() {
         // empty
     }
@@ -23,8 +28,13 @@ public final class MakeRestore {
      * @param args   the restore arguments
      * @return a stream with results from script and java operation
      */
-    public static Stream<Result> runScriptAndJavaRestore(Path restoreScript, String... args) {
-        return Stream.of(runRestoreCmd(restoreScript, args), runJavaRestoreCmd(restoreScript, args));
+    public static Stream<Result> runScriptAndJavaRestore(Path script, String... args) {
+        Result scriptResult = runRestoreCmd(script, args);
+        Result javaResult = runJavaRestoreCmd(script, args);
+        logger.trace("--- Script ({})---\n{}", scriptResult.exitValue(), scriptResult.output());
+        logger.trace("--- Java ({})---\n{}", javaResult.exitValue(), javaResult.output());
+
+        return Stream.of(scriptResult, javaResult);
     }
 
     /**
@@ -38,15 +48,21 @@ public final class MakeRestore {
         return RestoreExecutor.runRestoreScript(script, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES, args);
     }
 
-    private static Result runJavaRestoreCmd(Path restoreScript, String... args) {
-        LoggerCapture.clear();
+    /**
+     * Run the java restore.
+     *
+     * @param script the script (of the backup set) to restore
+     * @param args   the restore arguments
+     * @return the restore result
+     */
+    private static Result runJavaRestoreCmd(Path script, String... args) {
         List<String> combined = new ArrayList<>();
         combined.addAll(List.of(args));
         combined.add("-b");
-        combined.add(restoreScript.toString());
-        int res = Restore.mainReturn(combined.toArray(new String[combined.size()]));
-        String txt = LoggerCapture.getCaptured();
+        combined.add(script.toString());
 
-        return new Result(res, txt);
+        LoggerCapture.clear();
+        int res = Restore.mainReturn(combined.toArray(new String[combined.size()]));
+        return new Result(res, LoggerCapture.getCaptured());
     }
 }

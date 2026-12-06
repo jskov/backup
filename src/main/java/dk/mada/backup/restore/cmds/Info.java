@@ -16,15 +16,30 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
 
+/**
+ * Information command.
+ *
+ * Prints information about the backup set's content.
+ */
 @Command(name = "info", description = "Print information about backup set")
 public class Info implements Runnable {
     private static final Logger logger = LoggerFactory.getLogger(Info.class);
 
+    /** Command base arguments. */
     @Mixin
     BaseArgs baseArgs;
 
-    @Option(names = "--full")
-    boolean full;
+    /** Option to show information about the encrypted archives. */
+    @Option(names = {"-c", "--crypts"})
+    boolean crypts;
+
+    /** Option to show information about the (inner) tar archives. */
+    @Option(names = {"-a", "--archives"})
+    boolean archives;
+
+    /** Option to show information about the (original) files. */
+    @Option(names = {"-f", "--files"})
+    boolean files;
 
     @Override
     public void run() {
@@ -32,26 +47,31 @@ public class Info implements Runnable {
         BackupSet bsData = backup.backupSetData();
         BackupMetadata md = bsData.backupMetadata();
 
-        long originalSize = bsData.files().stream().mapToLong(df -> df.size()).sum();
-        logger.info("Backup '{}'", md.name());
-        logger.info(" made with backup version {}", md.version());
-        logger.info(" created on {}", md.time().format(DateTimeFormatter.ofPattern("yyyy.MM.d-HHmm")));
-        logger.info(" original size {}", HumanByteCount.humanReadableByteCount(originalSize));
-        logger.info(" encrypted with key id {}", md.gpgKeyId());
+        if (crypts) {
+            logger.info("{}", bsData.crypts().stream().map(Crypt::asInfo).collect(Collectors.joining("\n")));
+        }
 
-        if (!full) {
+        if (archives) {
+            logger.info("{}", bsData.archives().stream().map(Archive::asInfo).collect(Collectors.joining("\n")));
+        }
+
+        if (files) {
+            logger.info("{}", bsData.files().stream().map(DataFile::asInfo).collect(Collectors.joining("\n")));
+        }
+
+        if (!crypts && !archives && !files) {
+            long originalSize =
+                    bsData.files().stream().mapToLong(df -> df.size()).sum();
+            logger.info("Backup '{}'", md.name());
+            logger.info(" made with backup version {}", md.version());
+            logger.info(" created on {}", md.time().format(DateTimeFormatter.ofPattern("yyyy.MM.d-HHmm")));
+            logger.info(" original size {}", HumanByteCount.humanReadableByteCount(originalSize));
+            logger.info(" encrypted with key id {}", md.gpgKeyId());
             logger.info(
                     " {} crypted archive(s) contains {} files in {} nested archives",
                     +bsData.crypts().size(),
                     bsData.files().size(),
                     bsData.archives().size());
-        } else {
-            logger.info("Crypts ({})", bsData.crypts().size());
-            logger.info(" {}", bsData.crypts().stream().map(Crypt::asInfo).collect(Collectors.joining("\n ")));
-            logger.info("Archives ({})", bsData.archives().size());
-            logger.info(" {}", bsData.archives().stream().map(Archive::asInfo).collect(Collectors.joining("\n ")));
-            logger.info("Files ({})", bsData.files().size());
-            logger.info(" {}", bsData.files().stream().map(DataFile::asInfo).collect(Collectors.joining("\n ")));
         }
     }
 }
