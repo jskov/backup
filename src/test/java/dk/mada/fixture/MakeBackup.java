@@ -20,6 +20,27 @@ public final class MakeBackup {
     }
 
     /**
+     * Backups in both forms, named and numbered.
+     *
+     * @param namedBackup the named backup restore script
+     * @param numberedBackup the numbered backup restore script
+     */
+    public record Backups(Path namedBackup, Path numberedBackup) {}
+
+    /**
+     * Create both named and numbered backups from test data.
+     *
+     * @param cleanDestination flag to enable cleaning of the output directory before creating backup
+     * @return backup set information
+     */
+    public static Backups makeNamedAndNumberedBackups(boolean cleanDestination) throws IOException, ArchiveException {
+        return new Backups(
+                makeBackup(TestDataPrepper.BACKUP_NAMED_DEST_DIR, BackupOutputType.NAMED, cleanDestination, null),
+                makeBackup(
+                        TestDataPrepper.BACKUP_NUMBERED_DEST_DIR, BackupOutputType.NUMBERED, cleanDestination, null));
+    }
+
+    /**
      * Create backup from test data.
      *
      * @param outputType       the output type
@@ -42,6 +63,15 @@ public final class MakeBackup {
     public static Path makeBackup(
             BackupOutputType outputType, boolean cleanDestination, @Nullable SrcTreeModifier srcModifier)
             throws IOException, ArchiveException {
+        return makeBackup(TestDataPrepper.BACKUP_DEST_DIR, outputType, cleanDestination, srcModifier);
+    }
+
+    private static Path makeBackup(
+            Path targetDir,
+            BackupOutputType outputType,
+            boolean cleanDestination,
+            @Nullable SrcTreeModifier srcModifier)
+            throws IOException, ArchiveException {
         LoggerConfig.loadConfig("/logging-test.properties");
 
         Path srcDir = TestDataPrepper.prepareTestInputTree("simple-input-tree");
@@ -50,7 +80,6 @@ public final class MakeBackup {
             srcModifier.accept(srcDir);
         }
 
-        Path targetDir = TestDataPrepper.BACKUP_DEST_DIR.toAbsolutePath();
         Path repositoryDir = targetDir.resolve("_repository");
 
         if (cleanDestination) {

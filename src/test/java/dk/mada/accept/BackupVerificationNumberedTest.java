@@ -49,17 +49,6 @@ class BackupVerificationNumberedTest {
     }
 
     /**
-     * Encrypted archive checksums is time-dependent. But content is constant.
-     */
-    @Test
-    void cryptContentStableOverTime() {
-        Result res = runRestoreCmd("info", "-c");
-
-        assertThat(res.exitValue()).isZero();
-        assertThat(res.output()).contains("test-01.crypt");
-    }
-
-    /**
      * Tests that the contained archives can be decrypted and verified.
      */
     @Test

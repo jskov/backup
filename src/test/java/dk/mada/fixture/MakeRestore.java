@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dk.mada.backup.restore.RestoreExecutor;
 import dk.mada.backup.restore.RestoreExecutor.Result;
 import dk.mada.backup.restore.java.Restore;
+import dk.mada.fixture.MakeBackup.Backups;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +24,57 @@ public final class MakeRestore {
     /** Prevents instantiation. */
     private MakeRestore() {
         // empty
+    }
+
+    /**
+     * Run restore command with both bash script and java on both backup types.
+     *
+     * @param backups the backups to restore
+     * @param args   the restore arguments
+     * @return a stream with results from script and java operation
+     */
+    public static Stream<Result> runScriptAndJavaRestore(Backups backups, String... args) {
+        return Stream.concat(
+                runNamedScriptAndJavaRestore(backups, args), runNumberedScriptAndJavaRestore(backups, args));
+    }
+
+    /**
+     * Run restore command with both bash script and java on named backup types.
+     *
+     * @param backups the backups to restore
+     * @param args   the restore arguments
+     * @return a stream with results from script and java operation
+     */
+    public static Stream<Result> runNamedScriptAndJavaRestore(Backups backups, String... args) {
+        Result namedScriptResult = runRestoreCmd(backups.namedBackup(), args);
+        Result namedJavaResult = runJavaRestoreCmd(backups.namedBackup(), args);
+        if (ASSERT_EXACT_STRING_OUTPUT) {
+            logger.info("--- Script named ({})---\n{}", namedScriptResult.exitValue(), namedScriptResult.output());
+            logger.info("--- Java named ({})---\n{}", namedJavaResult.exitValue(), namedJavaResult.output());
+            assertThat(namedScriptResult.output()).isEqualTo(namedJavaResult.output());
+        }
+
+        return Stream.of(namedScriptResult, namedJavaResult);
+    }
+
+    /**
+     * Run restore command with both bash script and java on numbered backup types.
+     *
+     * @param backups the backups to restore
+     * @param args   the restore arguments
+     * @return a stream with results from script and java operation
+     */
+    public static Stream<Result> runNumberedScriptAndJavaRestore(Backups backups, String... args) {
+        Result numberedScriptResult = runRestoreCmd(backups.numberedBackup(), args);
+        Result numberedJavaResult = runJavaRestoreCmd(backups.numberedBackup(), args);
+        if (ASSERT_EXACT_STRING_OUTPUT) {
+            logger.info(
+                    "--- Script numbered ({})---\n{}", numberedScriptResult.exitValue(), numberedScriptResult.output());
+            logger.info("--- Java numbered ({})---\n{}", numberedJavaResult.exitValue(), numberedJavaResult.output());
+            assertThat(numberedScriptResult.output()).isEqualTo(numberedJavaResult.output());
+        }
+
+        return Stream.of(numberedScriptResult, numberedJavaResult);
     }
 
     /**
