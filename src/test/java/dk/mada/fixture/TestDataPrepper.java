@@ -21,7 +21,13 @@ public final class TestDataPrepper {
     /** Time used for data time to ensure stability in tests. */
     private static final FileTime ARBITRARY_KNOWN_TIME = FileTime.fromMillis(1561574109070L);
     /** The destination directory for test backups. */
-    public static final Path BACKUP_DEST_DIR = Paths.get("build/backup-dest");
+    public static final Path BACKUP_DEST_DIR = Paths.get("build/backup-dest").toAbsolutePath();
+    /** Separate destination directories for named backups. */
+    public static final Path BACKUP_NAMED_DEST_DIR =
+            Paths.get("build/backup-dest-named").toAbsolutePath();
+    /** Separate destination directories for numbered backups. */
+    public static final Path BACKUP_NUMBERED_DEST_DIR =
+            Paths.get("build/backup-dest-numbered").toAbsolutePath();
 
     private TestDataPrepper() {
         // empty
