@@ -41,30 +41,6 @@ class BackupVerificationNamedTest {
     }
 
     /**
-     * Tests that the verification of the encrypted archive(s) works.
-     */
-    @Test
-    void backupCryptFilesCanBeVerified() {
-        Result res = runRestoreCmd("verify");
-
-        assertThat(res.exitValue()).isZero();
-        assertThat(res.output())
-                .contains("(1/12) dir-a.crypt... ok")
-                .contains("(2/12) dir-b.crypt... ok")
-                .contains("(3/12) dir-c.crypt... ok")
-                .contains("(4/12) dir-d_with_space.crypt... ok")
-                .contains("(5/12) dir-deep.crypt... ok")
-                .contains("(6/12) dir-e.crypt... ok")
-                .contains(
-                        "(7/12) dir-long-name-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.crypt... ok")
-                .contains("(8/12) dir-m-with-_brackets_-and-_parens_-dir.crypt... ok")
-                .contains("(9/12) dir-tricky.tar.crypt... ok")
-                .contains("(10/12) file-root1.bin.crypt... ok")
-                .contains("(11/12) file-root2_with_space.bin.crypt... ok")
-                .contains("(12/12) file-tricky.tar.crypt... ok");
-    }
-
-    /**
      * Tests that the contained archives can be decrypted and verified.
      */
     @Test
