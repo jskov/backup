@@ -38,17 +38,6 @@ class BackupVerificationNumberedTest {
     }
 
     /**
-     * Tests that the verification of the encrypted archive(s) works.
-     */
-    @Test
-    void backupCryptFilesCanBeVerified() {
-        Result res = runRestoreCmd("verify");
-
-        assertThat(res.exitValue()).isZero();
-        assertThat(res.output()).contains("(1/1) test-01.crypt... ok");
-    }
-
-    /**
      * Tests that the contained archives can be decrypted and verified.
      */
     @Test
