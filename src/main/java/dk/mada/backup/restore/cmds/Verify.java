@@ -1,0 +1,154 @@
+package dk.mada.backup.restore.cmds;
+
+import com.dynatrace.hash4j.hashing.HashStream64;
+import com.dynatrace.hash4j.hashing.Hashing;
+import dk.mada.backup.restore.java.BackupSet.Crypt;
+import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
+import dk.mada.backup.restore.java.Restore.BaseArgs;
+import dk.mada.backup.types.Xxh3;
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
+import picocli.CommandLine.Option;
+
+/**
+ * Verify command.
+ *
+ * Verifies the backup set's content.
+ */
+@Command(name = "verify", description = "Verify the backup set")
+public final class Verify implements Callable<Integer> {
+    private static final Logger logger = LoggerFactory.getLogger(Verify.class);
+    /** The buffer size to use when processing files. */
+    private static final int FILE_READ_BUFFER_SIZE = 4 * 8192;
+
+    /** Command base arguments. */
+    @Mixin
+    BaseArgs baseArgs;
+
+    /** Option to verify encrypted archives in another directory. */
+    @Option(names = {"-c", "--crypts"})
+    Path cryptsDir;
+
+    /** Option to verify archives in the directory against checksums in this backup set. */
+    @Option(names = {"-a", "--archives"})
+    Path archivesDir;
+
+    /** Option to verify original files in the directory against checksums in this backup set. */
+    @Option(names = {"-f", "--files"})
+    boolean filesDirs;
+
+    @Override
+    public Integer call() {
+        LocalBackupSet backup = baseArgs.backupSetMetadata();
+        Path targetDir = baseArgs.targetDirWithFallbackToBackupDir();
+        logger.info("Verifying integrity of archives in '{}'...", targetDir);
+
+        Instant start = Instant.now();
+
+        AtomicInteger counter = new AtomicInteger(0);
+        List<IndexedCrypt> indexedByName = backup.backupSetData().crypts().stream()
+                .sorted((a, b) -> a.name().compareTo(b.name()))
+                .map(c -> new IndexedCrypt(counter.incrementAndGet(), c))
+                .toList();
+
+        int numberOfEntries = backup.backupSetData().crypts().size();
+        List<IndexedLine> verificationResult = indexedByName.parallelStream()
+                .map(ic -> verifyCryptArchive(targetDir, numberOfEntries, ic))
+                .toList();
+
+        String output = verificationResult.stream()
+                .sorted((a, b) -> Integer.compare(a.ix, b.ix))
+                .map(il -> il.line())
+                .collect(Collectors.joining("\n"));
+        logger.info("{}", output);
+        logger.info("Completed in {}", Duration.between(start, Instant.now()));
+
+        return verificationResult.stream().anyMatch(IndexedLine::failedCheck) ? 1 : 0;
+    }
+
+    private IndexedLine verifyCryptArchive(Path target, int numberOfEntries, IndexedCrypt ic) {
+        Crypt c = ic.c;
+
+        String name = c.name();
+        FileStatus fileState = probeFile(target, name);
+
+        String failMsg = "";
+        boolean failed = false;
+        if (fileState.actualSize != c.size()) {
+            failed = true;
+            failMsg = "expected size " + c.size() + " but was " + fileState.actualSize;
+        }
+        if (!fileState.actualXxh().equals(c.xxh())) {
+            if (failed) {
+                failMsg += ", ";
+            }
+            failed = true;
+            failMsg += "expected xxh " + c.xxh().hex() + " but was "
+                    + fileState.actualXxh().hex();
+        }
+        String stateMsg = failed ? ("BAD [" + failMsg + "]") : "ok";
+        return new IndexedLine(
+                ic.ix(), failed, " - (" + ic.ix() + "/" + numberOfEntries + ") " + name + "... " + stateMsg);
+    }
+
+    record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
+
+    private FileStatus probeFile(Path dir, String name) {
+        Path file = dir.resolve(name);
+        return new FileStatus(name, fileLength(file), xxhSum(file));
+    }
+
+    /**
+     * Crypt entry indexed by its name.
+     *
+     * @param ix the index
+     * @param c the crypt data
+     **/
+    record IndexedCrypt(int ix, Crypt c) {}
+
+    /**
+     * Indexed output line.
+     *
+     * @param ix the index
+     * @param failedCheck true if the corresponding crypt did not match
+     * @param line the text line to print out
+     */
+    record IndexedLine(int ix, boolean failedCheck, String line) {}
+
+    private long fileLength(Path file) {
+        try {
+            return Files.size(file);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to get length of " + file, e);
+        }
+    }
+
+    private Xxh3 xxhSum(Path file) {
+        byte[] buffer = new byte[FILE_READ_BUFFER_SIZE];
+
+        try (InputStream is = Files.newInputStream(file);
+                BufferedInputStream bis = new BufferedInputStream(is)) {
+            HashStream64 hashStream = Hashing.xxh3_64().hashStream();
+            int read;
+            while ((read = bis.read(buffer)) > 0) {
+                hashStream.putBytes(buffer, 0, read);
+            }
+            return Xxh3.of(hashStream.getAsLong());
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to compute xxh3 for " + file, e);
+        }
+    }
+}

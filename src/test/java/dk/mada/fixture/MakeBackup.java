@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +26,16 @@ public final class MakeBackup {
      * @param namedBackup the named backup restore script
      * @param numberedBackup the numbered backup restore script
      */
-    public record Backups(Path namedBackup, Path numberedBackup) {}
+    public record Backups(Path namedBackup, Path numberedBackup) {
+        /** {@return the directory holding the named backup} */
+        public Path namedBackupDir() {
+            return Objects.requireNonNull(namedBackup.getParent());
+        }
+        /** {@return the directory holding the numberedbackup} */
+        public Path numberedBackupDir() {
+            return Objects.requireNonNull(numberedBackup.getParent());
+        }
+    }
 
     /**
      * Create both named and numbered backups from test data.

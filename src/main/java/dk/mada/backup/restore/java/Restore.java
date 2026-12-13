@@ -1,6 +1,7 @@
 package dk.mada.backup.restore.java;
 
 import dk.mada.backup.restore.cmds.Info;
+import dk.mada.backup.restore.cmds.Verify;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.logging.LoggerConfig;
 import java.nio.file.Path;
@@ -21,7 +22,7 @@ import picocli.CommandLine.ScopeType;
         version = "@@VERSION@@",
         description = "Restore (or verify) mada backup set.",
         scope = ScopeType.INHERIT,
-        subcommands = {Info.class})
+        subcommands = {Info.class, Verify.class})
 public final class Restore implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {
@@ -44,7 +45,7 @@ public final class Restore implements Callable<Integer> {
         @Nullable private Path argDirectory;
 
         /** FIXME: Urrg, not happy with this one - will eat baby at some time. */
-        Path targetDirWithFallbackToBackupDir() {
+        public Path targetDirWithFallbackToBackupDir() {
             if (argDirectory != null) {
                 return argDirectory;
             }
