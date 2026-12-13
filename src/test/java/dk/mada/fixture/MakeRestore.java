@@ -51,7 +51,7 @@ public final class MakeRestore {
         if (ASSERT_EXACT_STRING_OUTPUT) {
             logger.info("--- Script named ({})---\n{}", namedScriptResult.exitValue(), namedScriptResult.output());
             logger.info("--- Java named ({})---\n{}", namedJavaResult.exitValue(), namedJavaResult.output());
-            assertThat(namedScriptResult.output()).isEqualTo(namedJavaResult.output());
+            assertThat(namedJavaResult.output()).isEqualTo(namedScriptResult.output());
         }
 
         return Stream.of(namedScriptResult, namedJavaResult);
@@ -71,7 +71,7 @@ public final class MakeRestore {
             logger.info(
                     "--- Script numbered ({})---\n{}", numberedScriptResult.exitValue(), numberedScriptResult.output());
             logger.info("--- Java numbered ({})---\n{}", numberedJavaResult.exitValue(), numberedJavaResult.output());
-            assertThat(numberedScriptResult.output()).isEqualTo(numberedJavaResult.output());
+            assertThat(numberedJavaResult.output()).isEqualTo(numberedScriptResult.output());
         }
 
         return Stream.of(numberedScriptResult, numberedJavaResult);
