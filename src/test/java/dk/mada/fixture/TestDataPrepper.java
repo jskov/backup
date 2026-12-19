@@ -28,6 +28,12 @@ public final class TestDataPrepper {
     /** Separate destination directories for numbered backups. */
     public static final Path BACKUP_NUMBERED_DEST_DIR =
             Paths.get("build/backup-dest-numbered").toAbsolutePath();
+    /** Separate destination directories for restored named backups. */
+    public static final Path RESTORE_NAMED_DEST_DIR =
+            Paths.get("build/restore-dest-named").toAbsolutePath();
+    /** Separate destination directories for restored numbered backups. */
+    public static final Path RESTORE_NUMBERED_DEST_DIR =
+            Paths.get("build/restore-dest-numbered").toAbsolutePath();
 
     private TestDataPrepper() {
         // empty
