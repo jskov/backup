@@ -2,8 +2,8 @@ package dk.mada.backup.impl.output;
 
 import dk.mada.backup.FileInfo;
 import dk.mada.backup.gpg.GpgEncryptedOutputStream;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
 import dk.mada.backup.gpg.GpgEncrypterException;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.splitter.SplitterOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;

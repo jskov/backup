@@ -3,7 +3,7 @@ package dk.mada.backup.impl;
 import dk.mada.backup.api.BackupApi;
 import dk.mada.backup.api.BackupArguments;
 import dk.mada.backup.cli.Console;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreExecutor;
 import java.io.IOException;
 import java.io.UncheckedIOException;

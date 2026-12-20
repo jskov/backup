@@ -2,7 +2,7 @@ package dk.mada.backup.api;
 
 import dk.mada.backup.BackupCreator;
 import dk.mada.backup.api.BackupArguments.Limits;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.impl.output.BackupPolicy;
 import dk.mada.backup.impl.output.NamedBackupPolicy;
 import dk.mada.backup.impl.output.NumberedBackupPolicy;

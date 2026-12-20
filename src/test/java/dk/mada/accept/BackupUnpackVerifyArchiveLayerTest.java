@@ -36,7 +36,7 @@ class BackupUnpackVerifyArchiveLayerTest {
     }
 
     /**
-     * Tests that the verification of the named encrypted archives works.
+     * Tests that the inner archives can be extraced. This entails verification.
      */
     @ParameterizedTest
     @MethodSource("unpackNamedArchiveResults")

@@ -2,7 +2,7 @@ package dk.mada.backup.gpg;
 
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupTargetExistsException;
-import dk.mada.backup.types.GpgId;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.FilterOutputStream;
@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -54,14 +53,6 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
     @Nullable private Exception stdoutException;
     /** Exception captured in thread copying GPG stderr, or null. */
     @Nullable private Exception stderrException;
-
-    /**
-     * The information to make a GPG encrypted stream.
-     *
-     * @param recipientKeyId  the key id
-     * @param gpgEnvOverrides environment overrides
-     */
-    public record GpgStreamInfo(GpgId recipientKeyId, Map<String, String> gpgEnvOverrides) {}
 
     /**
      * Creates new instance.
