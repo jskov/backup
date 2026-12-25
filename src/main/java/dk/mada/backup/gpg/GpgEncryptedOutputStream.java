@@ -2,7 +2,6 @@ package dk.mada.backup.gpg;
 
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupTargetExistsException;
-import dk.mada.backup.types.GpgId;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.FilterOutputStream;
@@ -11,7 +10,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -28,11 +26,33 @@ import org.slf4j.LoggerFactory;
  * Stderr from the GPG process is captured separately.
  *
  * When this instance is closed it closes the GPG stdin stream and waits for the GPG process to complete.
+ *
+ * <pre>
+ * Plaintext writer
+ *        |
+ *        | write()/flush()
+ *        v
+ * GpgEncryptedOutputStream
+ *        |
+ *        | GPG process stdin
+ *        v
+ * +---------------------+
+ * | /usr/bin/gpg        |
+ * | --encrypt           |
+ * +----------+----------+
+ *            |
+ *     +------+------+
+ *     |             |
+ *     v             v
+ * stdout        stderr
+ *     |             |
+ *     | ciphertext  | diagnostics
+ *     v             v
+ * super/out     captured and logged
+ * </pre>
  */
 public final class GpgEncryptedOutputStream extends FilterOutputStream {
     private static final Logger logger = LoggerFactory.getLogger(GpgEncryptedOutputStream.class);
-    /** The buffer size used when streaming. */
-    private static final int BUFFER_SIZE = 8192;
     /** The max wait time in seconds for GPG output to be consumed after the process ends. */
     private static final int GPG_BACKGROUND_MAX_WAIT_SECONDS = 60;
     /** The max wait time in seconds for the GPG stderr output to be consumed after the process ends. */
@@ -56,22 +76,14 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
     @Nullable private Exception stderrException;
 
     /**
-     * The information to make a GPG encrypted stream.
-     *
-     * @param recipientKeyId  the key id
-     * @param gpgEnvOverrides environment overrides
-     */
-    public record GpgStreamInfo(GpgId recipientKeyId, Map<String, String> gpgEnvOverrides) {}
-
-    /**
      * Creates new instance.
      *
      * @param out     the stream to write the encoded data to
      * @param gpgInfo the information needed to run GPG
      *
-     * @throws GpgEncrypterException if the GPG process fails
+     * @throws GpgProcessException if the GPG process fails
      */
-    public GpgEncryptedOutputStream(OutputStream out, GpgStreamInfo gpgInfo) throws GpgEncrypterException {
+    public GpgEncryptedOutputStream(OutputStream out, GpgStreamInfo gpgInfo) throws GpgProcessException {
         super(out);
         this.gpgInfo = gpgInfo;
 
@@ -152,14 +164,14 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
         }
     }
 
-    private void throwOnFailure(@Nullable Exception e) throws GpgEncrypterException {
+    private void throwOnFailure(@Nullable Exception e) throws GpgProcessException {
         if (e != null) {
             // Let specific exception through - but do not rethrow, as this causes problem with JDK
             // FIXME: Test on Java 20
             if (e instanceof BackupTargetExistsException) {
                 throw new BackupTargetExistsException(e.getMessage(), e);
             }
-            throw new GpgEncrypterException("GPG IO failed", e);
+            throw new GpgProcessException("GPG IO failed", e);
         }
     }
 
@@ -168,9 +180,9 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
      *
      * @return output stream connected to GPG process's stdin
      *
-     * @throws GpgEncrypterException if creation of process or threads failed
+     * @throws GpgProcessException if creation of process or threads failed
      */
-    private OutputStream startGpgBackgroundProcess() throws GpgEncrypterException {
+    private OutputStream startGpgBackgroundProcess() throws GpgProcessException {
         try {
             List<String> cmd = List.of(
                     "/usr/bin/gpg",
@@ -200,7 +212,7 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
 
             return new BufferedOutputStream(p.getOutputStream());
         } catch (IOException e) {
-            throw new GpgEncrypterException("Failed to create background gpg process", e);
+            throw new GpgProcessException("Failed to create background gpg process", e);
         }
     }
 
@@ -221,21 +233,13 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
     }
 
     private void copyToUnderlyingStream(InputStream is) {
-        byte[] buffer = new byte[BUFFER_SIZE];
-
         try (BufferedInputStream bis = new BufferedInputStream(is)) {
-            int read;
-            while ((read = bis.read(buffer)) >= 0) {
-                logger.trace("Copying {} bytes from gpg to underlying stream", read);
-                for (int i = 0; i < read; i++) {
-                    super.write(buffer[i]); // Note, using single-byte method, or loops back to this.write(b)
-                }
-            }
+            bis.transferTo(super.out);
             logger.debug("Gpg backend copier ending");
         } catch (BackupException e) {
             stdoutException = e;
         } catch (Exception e) {
-            stdoutException = new GpgEncrypterException("Failed to copy data from GPG to output stream", e);
+            stdoutException = new GpgProcessException("Failed to copy data from GPG to output stream", e);
         } finally {
             gpgStdoutDone.countDown();
         }

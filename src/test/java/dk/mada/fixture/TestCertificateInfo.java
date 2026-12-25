@@ -1,7 +1,6 @@
 package dk.mada.fixture;
 
-import dk.mada.backup.gpg.GpgEncryptedOutputStream;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.types.GpgId;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +32,7 @@ public final class TestCertificateInfo {
     /** Environment overrides necessary for the GPG process. */
     public static final Map<String, String> TEST_KEY_ENVIRONMENT_OVERRIDES = Map.of("GNUPGHOME", ABS_TEST_GNUPG_HOME);
     /** Gpg information for tests. */
-    public static final GpgStreamInfo TEST_GPG_INFO = new GpgEncryptedOutputStream.GpgStreamInfo(
+    public static final GpgStreamInfo TEST_GPG_INFO = new GpgStreamInfo(
             TestCertificateInfo.TEST_RECIPIEND_KEY_ID, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES);
 
     private TestCertificateInfo() {
