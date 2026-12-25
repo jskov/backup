@@ -2,8 +2,8 @@ package dk.mada.backup.impl.output;
 
 import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupOutputType;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
-import dk.mada.backup.gpg.GpgEncrypterException;
+import dk.mada.backup.gpg.GpgProcessException;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreScriptWriter;
 import java.nio.file.Path;
 
@@ -41,9 +41,9 @@ public interface BackupPolicy {
     /**
      * {@return the backup writer to use for the root elements}
      *
-     * @throws GpgEncrypterException if GPG operations fail
+     * @throws GpgProcessException if GPG operations fail
      */
-    BackupStreamWriter writer() throws GpgEncrypterException;
+    BackupStreamWriter writer() throws GpgProcessException;
 
     /**
      * Called when the backup should be completed by writing the restore script.

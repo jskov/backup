@@ -4,7 +4,7 @@ import dk.mada.backup.FileInfo;
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupTargetExistsException;
 import dk.mada.backup.gpg.GpgEncryptedOutputStream;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.impl.output.TarContainerBuilder.Entry;
 import dk.mada.backup.restore.RestoreScriptReader.DataArchive;
 import dk.mada.backup.restore.RestoreScriptReader.DataRootFile;

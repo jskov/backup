@@ -2,8 +2,8 @@ package dk.mada.backup.impl.output;
 
 import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupOutputType;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
-import dk.mada.backup.gpg.GpgEncrypterException;
+import dk.mada.backup.gpg.GpgProcessException;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreScriptWriter;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -77,7 +77,7 @@ public final class NumberedBackupPolicy implements BackupPolicy {
     }
 
     @Override
-    public BackupStreamWriter writer() throws GpgEncrypterException {
+    public BackupStreamWriter writer() throws GpgProcessException {
         return new OutputBySize(targetDir, name, limits.numberedSplitSize(), gpgInfo);
     }
 

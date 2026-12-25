@@ -3,8 +3,8 @@ package dk.mada.backup.impl.output;
 import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupOutputType;
-import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgStreamInfo;
-import dk.mada.backup.gpg.GpgEncrypterException;
+import dk.mada.backup.gpg.GpgProcessException;
+import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreScriptReader;
 import dk.mada.backup.restore.RestoreScriptReader.RestoreScriptData;
 import dk.mada.backup.restore.RestoreScriptWriter;
@@ -112,7 +112,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
     }
 
     @Override
-    public BackupStreamWriter writer() throws GpgEncrypterException {
+    public BackupStreamWriter writer() throws GpgProcessException {
         // Step 2 - create new backup (possibly making use of existing data files)
         RestoreScriptData oldData = Objects.requireNonNull(oldBackupData);
         return new OutputByName(limits().maxRootElementSize(), oldData, newTempTargetDir, gpgInfo);
