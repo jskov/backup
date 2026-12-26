@@ -40,24 +40,46 @@ public final class Verify implements Callable<Integer> {
 
     /** Option to verify encrypted archives in another directory. */
     @Option(names = {"-c", "--crypts"})
-    Path cryptsDir;
+    Path optCryptsDir;
 
     /** Option to verify archives in the directory against checksums in this backup set. */
     @Option(names = {"-a", "--archives"})
-    Path archivesDir;
+    Path optArchivesDirArg;
 
     /** Option to verify original files in the directory against checksums in this backup set. */
     @Option(names = {"-f", "--files"})
-    boolean filesDirs;
+    Path optFilesDirs;
 
     @Override
     public Integer call() {
-        LocalBackupSet backup = baseArgs.backupSetMetadata();
+        if (optCryptsDir != null) {
+            return verifyEncryptedArchives(optCryptsDir);
+        } else if (optArchivesDirArg != null) {
+            return verifyArchives(optArchivesDirArg);
+        } else if (optFilesDirs != null) {
+            return verifyFiles(optFilesDirs);
+        }
+
         Path targetDir = baseArgs.targetDirWithFallbackToBackupDir();
-        logger.info("Verifying integrity of archives in '{}'...", targetDir);
+        return verifyEncryptedArchives(targetDir);
+    }
+
+    private Integer verifyFiles(Path filesDir) {
+        // TODO Auto-generated method stub
+        return filesDir != null ? 0 : 1;
+    }
+
+    private Integer verifyArchives(Path archivesDir) {
+        // TODO Auto-generated method stub
+        return archivesDir != null ? 0 : 1;
+    }
+
+    private Integer verifyEncryptedArchives(Path targetDir) {
+        logger.info("Verifying integrity of encrypted archives in '{}'...", targetDir);
 
         Instant start = Instant.now();
 
+        LocalBackupSet backup = baseArgs.backupSetMetadata();
         AtomicInteger counter = new AtomicInteger(0);
         List<IndexedCrypt> indexedByName = backup.backupSetData().crypts().stream()
                 .sorted((a, b) -> a.name().compareTo(b.name()))
