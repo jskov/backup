@@ -1,8 +1,7 @@
 package dk.mada.backup.gpg;
 
-import java.util.Map;
-
 import dk.mada.backup.types.GpgId;
+import java.util.Map;
 
 /**
  * The information to make a GPG encrypted stream.

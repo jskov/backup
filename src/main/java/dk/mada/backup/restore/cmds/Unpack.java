@@ -11,12 +11,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
@@ -42,22 +40,21 @@ public final class Unpack implements Callable<Integer> {
     /** Option to unpack archives in the backup set to the directory. */
     @Option(names = {"-a", "--archives"})
     boolean onlyArchives;
-    
+
     @Parameters(arity = "1")
     Path targetDirectory;
-    
 
     @Override
     public Integer call() {
         Instant start = Instant.now();
-        
+
         LocalBackupSet backup = baseArgs.backupSetMetadata();
         AtomicInteger counter = new AtomicInteger(0);
         List<IndexedCrypt> indexedByName = backup.backupSetData().crypts().stream()
                 .sorted((a, b) -> a.name().compareTo(b.name()))
                 .map(c -> new IndexedCrypt(counter.incrementAndGet(), c))
                 .toList();
-        
+
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
             indexedByName.forEach(ic -> unpackArchive(ic));
@@ -68,9 +65,7 @@ public final class Unpack implements Callable<Integer> {
         return 0; // FIXME
     }
 
-    private void unpackArchive(IndexedCrypt ic) {
-        
-    }
+    private void unpackArchive(IndexedCrypt ic) {}
 
     private IndexedLine verifyCryptArchive(Path target, int numberOfEntries, IndexedCrypt ic) {
         Crypt c = ic.c;

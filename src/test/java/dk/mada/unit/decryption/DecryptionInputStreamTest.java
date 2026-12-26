@@ -2,6 +2,8 @@ package dk.mada.unit.decryption;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dk.mada.backup.gpg.GpgDecryptedInputStream;
+import dk.mada.fixture.TestCertificateInfo;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,14 +13,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import dk.mada.backup.gpg.GpgDecryptedInputStream;
-import dk.mada.fixture.TestCertificateInfo;
 
 /**
  * Tests that GPG stream decryption works.
@@ -44,7 +42,7 @@ class DecryptionInputStreamTest {
 
         Process p = encryptFile(originFile, cryptedFile);
         System.out.println("DUN");
-//        printProcessOutput(p);
+        //        printProcessOutput(p);
 
         try (InputStream os = Files.newInputStream(cryptedFile);
                 BufferedInputStream bis = new BufferedInputStream(os);
@@ -86,9 +84,9 @@ class DecryptionInputStreamTest {
                 encryptedFile.toString(),
                 "--encrypt",
                 orifinalFile.toString());
-        
+
         System.out.println("DO " + encryptCmd);
-        
+
         Process p = new ProcessBuilder(encryptCmd).redirectErrorStream(true).start();
         p.waitFor(MAX_GPG_WAIT_TIME_SECONDS, TimeUnit.SECONDS);
         return p;

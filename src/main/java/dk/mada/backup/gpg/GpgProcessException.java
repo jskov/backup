@@ -5,7 +5,7 @@ import java.io.IOException;
 /**
  * Wraps failures caused by the external GPG process.
  */
-public class GpgEncrypterException extends IOException {
+public class GpgProcessException extends IOException {
     private static final long serialVersionUID = 2738638113041439082L;
 
     /**
@@ -13,7 +13,7 @@ public class GpgEncrypterException extends IOException {
      *
      * @param message the exception message
      */
-    public GpgEncrypterException(String message) {
+    public GpgProcessException(String message) {
         super(message);
     }
 
@@ -23,7 +23,7 @@ public class GpgEncrypterException extends IOException {
      * @param message the exception message
      * @param cause   the exception cause
      */
-    public GpgEncrypterException(String message, Exception cause) {
+    public GpgProcessException(String message, Exception cause) {
         super(message, cause);
     }
 }
