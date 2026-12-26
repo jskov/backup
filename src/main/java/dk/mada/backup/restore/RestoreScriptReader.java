@@ -284,7 +284,6 @@ public class RestoreScriptReader {
      * @return the decrypted data.
      */
     private DataCrypt deserializeCryptV2(Path backupSetDir, String l) {
-        logger.trace("See '{}'", l);
         long length = Long.parseLong(l.substring(1, IX_LENGTH_END).trim());
         Xxh3 xxh3 = Xxh3.ofHex(l.substring(IX_XXH3_START, IX_XXH3_END));
         Md5 md5 = Md5.ofHex(l.substring(IX_MD5_START, IX_MD5_END));
