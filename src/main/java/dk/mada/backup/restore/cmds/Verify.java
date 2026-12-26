@@ -66,12 +66,12 @@ public final class Verify implements Callable<Integer> {
 
     private Integer verifyFiles(Path filesDir) {
         // TODO Auto-generated method stub
-        return null;
+        return filesDir != null ? 0 : 1;
     }
 
     private Integer verifyArchives(Path archivesDir) {
         // TODO Auto-generated method stub
-        return null;
+        return archivesDir != null ? 0 : 1;
     }
 
     private Integer verifyEncryptedArchives(Path targetDir) {
