@@ -136,6 +136,7 @@ public final class GpgDecryptedInputStream extends FilterInputStream {
             logger.warn("GPG error message: {}", stderrMessage);
         }
 
+        throwOnFailure(stdoutException);
         throwOnFailure(stderrException);
 
         logger.debug("GPG background process completed");
