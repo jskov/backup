@@ -27,7 +27,7 @@ public final class RestoreExecutor {
      * @param args         restore script arguments
      * @return the result of executing the script
      */
-    public static Result runRestoreScript(Path script, Map<String, String> envOverrides, String... args) {
+    public static Result runRestoreScript(Path script, Map<String, String> envOverrides, List<String> args) {
         return runCmd(script, envOverrides, args);
     }
 
@@ -42,7 +42,7 @@ public final class RestoreExecutor {
      */
     public static String runRestoreScriptExitOnFail(
             ExitHandler exitHandler, Path script, Map<String, String> envOverrides, String... args) {
-        Result res = runCmd(script, envOverrides, args);
+        Result res = runCmd(script, envOverrides, List.of(args));
         if (res.exitValue != 0) {
             Console.println("Failed to run " + script + ", returned " + res.exitValue);
             exitHandler.systemExitMessage(res.exitValue, res.output);
@@ -51,14 +51,14 @@ public final class RestoreExecutor {
         return res.output;
     }
 
-    private static Result runCmd(Path script, Map<String, String> envOverrides, String... args) {
+    private static Result runCmd(Path script, Map<String, String> envOverrides, List<String> args) {
         Path runInDir = script.getParent();
         if (runInDir == null) {
             runInDir = Paths.get(".");
         }
         List<String> cmd =
                 new ArrayList<>(List.of("/bin/bash", script.toAbsolutePath().toString()));
-        cmd.addAll(List.of(args));
+        cmd.addAll(args);
         ProcessBuilder pb = new ProcessBuilder(cmd).directory(runInDir.toFile()).redirectErrorStream(true);
 
         pb.environment().putAll(envOverrides);

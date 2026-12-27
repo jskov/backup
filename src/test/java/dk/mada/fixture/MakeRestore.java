@@ -46,8 +46,8 @@ public final class MakeRestore {
      * @return a stream with results from script and java operation
      */
     public static Stream<Result> runNamedScriptAndJavaRestore(Backups backups, String... args) {
-        Result namedScriptResult = runRestoreCmd(backups.namedBackup(), args);
-        Result namedJavaResult = runJavaRestoreCmd(backups.namedBackup(), args);
+        Result namedScriptResult = runRestoreCmd(backups.namedBackup(), TestDataPrepper.RESTORE_NAMED_DEST_DIR, args);
+        Result namedJavaResult = runJavaRestoreCmd(backups.namedBackup(), TestDataPrepper.RESTORE_NAMED_DEST_DIR, args);
         if (ASSERT_EXACT_STRING_OUTPUT) {
             logger.info("--- Script named ({})---\n{}", namedScriptResult.exitValue(), namedScriptResult.output());
             logger.info("--- Java named ({})---\n{}", namedJavaResult.exitValue(), namedJavaResult.output());
@@ -65,8 +65,10 @@ public final class MakeRestore {
      * @return a stream with results from script and java operation
      */
     public static Stream<Result> runNumberedScriptAndJavaRestore(Backups backups, String... args) {
-        Result numberedScriptResult = runRestoreCmd(backups.numberedBackup(), args);
-        Result numberedJavaResult = runJavaRestoreCmd(backups.numberedBackup(), args);
+        Result numberedScriptResult =
+                runRestoreCmd(backups.numberedBackup(), TestDataPrepper.RESTORE_NUMBERED_DEST_DIR, args);
+        Result numberedJavaResult =
+                runJavaRestoreCmd(backups.numberedBackup(), TestDataPrepper.RESTORE_NUMBERED_DEST_DIR, args);
         if (ASSERT_EXACT_STRING_OUTPUT) {
             logger.info(
                     "--- Script numbered ({})---\n{}", numberedScriptResult.exitValue(), numberedScriptResult.output());
@@ -78,23 +80,16 @@ public final class MakeRestore {
     }
 
     /**
-     * Run restore command with both bash script and java.
+     * Deprecated.
      *
-     * @param script the script (in the backup set) to run
-     * @param args   the restore arguments
-     * @return a stream with results from script and java operation
+     * @param script the restore script
+     * @param args the restore args
+     * @return the result
+     * @deprecated should eventually be replaced by the dual-run runScriptAndJavaRestore
      */
-    public static Stream<Result> runScriptAndJavaRestore(Path script, String... args) {
-        Result scriptResult = runRestoreCmd(script, args);
-        Result javaResult = runJavaRestoreCmd(script, args);
-        if (ASSERT_EXACT_STRING_OUTPUT) {
-            logger.info("--- Script ({})---\n{}", scriptResult.exitValue(), scriptResult.output());
-            logger.info("--- Java ({})---\n{}", javaResult.exitValue(), javaResult.output());
-
-            assertThat(scriptResult.output()).isEqualTo(javaResult.output());
-        }
-
-        return Stream.of(scriptResult, javaResult);
+    @Deprecated()
+    public static Result runRestoreCmd(Path script, String... args) {
+        return runRestoreCmd(script, TestDataPrepper.RESTORE_NUMBERED_DEST_DIR, args);
     }
 
     /**
@@ -104,8 +99,10 @@ public final class MakeRestore {
      * @param args   the restore arguments
      * @return the restore result
      */
-    public static Result runRestoreCmd(Path script, String... args) {
-        return RestoreExecutor.runRestoreScript(script, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES, args);
+    private static Result runRestoreCmd(Path script, Path restoreDir, String... args) {
+        List<String> expandedArgs = TestDataPrepper.replaceRestoreDir(restoreDir, args);
+        return RestoreExecutor.runRestoreScript(
+                script, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES, expandedArgs);
     }
 
     /**
@@ -115,9 +112,9 @@ public final class MakeRestore {
      * @param args   the restore arguments
      * @return the restore result
      */
-    private static Result runJavaRestoreCmd(Path script, String... args) {
+    private static Result runJavaRestoreCmd(Path script, Path restoreDir, String... args) {
         List<String> combined = new ArrayList<>();
-        combined.addAll(List.of(args));
+        combined.addAll(TestDataPrepper.replaceRestoreDir(restoreDir, args));
         combined.add("-b");
         combined.add(script.toString());
 

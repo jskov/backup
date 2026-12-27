@@ -7,7 +7,6 @@ import dk.mada.logging.LoggerConfig;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.Callable;
-import org.jspecify.annotations.Nullable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -38,18 +37,8 @@ public final class Restore implements Callable<Integer> {
                 description = "Define the location of the backup set")
         private Path argBackupSet;
 
-        /** Target directory for  restore/verification (may not be required by all commands). */
-        @Option(
-                names = {"-d", "--target-directory"},
-                description = "Define the target directory for restore/verification")
-        @Nullable private Path argDirectory;
-
-        /** FIXME: Urrg, not happy with this one - will eat baby at some time. */
-        public Path targetDirWithFallbackToBackupDir() {
-            if (argDirectory != null) {
-                return argDirectory;
-            }
-
+        /** {@return the directory holding the backup set files} */
+        public Path backupSetDataDir() {
             return Objects.requireNonNull(argBackupSet.getParent());
         }
 

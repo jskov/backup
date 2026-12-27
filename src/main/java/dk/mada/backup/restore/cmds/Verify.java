@@ -60,7 +60,7 @@ public final class Verify implements Callable<Integer> {
             return verifyFiles(optFilesDirs);
         }
 
-        Path targetDir = baseArgs.targetDirWithFallbackToBackupDir();
+        Path targetDir = baseArgs.backupSetDataDir();
         return verifyEncryptedArchives(targetDir);
     }
 

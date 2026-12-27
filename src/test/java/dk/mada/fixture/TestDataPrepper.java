@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.attribute.FileTime;
+import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.apache.commons.compress.archivers.examples.Expander;
@@ -28,6 +29,8 @@ public final class TestDataPrepper {
     /** Separate destination directories for numbered backups. */
     public static final Path BACKUP_NUMBERED_DEST_DIR =
             Paths.get("build/backup-dest-numbered").toAbsolutePath();
+    /** Variable marker used to replace named/numbered restore location in arguments. */
+    public static final String RESTORE_DIR_VARIABLE = "@RESTORE_DIR@";
     /** Separate destination directories for restored named backups. */
     public static final Path RESTORE_NAMED_DEST_DIR =
             Paths.get("build/restore-dest-named").toAbsolutePath();
@@ -37,6 +40,25 @@ public final class TestDataPrepper {
 
     private TestDataPrepper() {
         // empty
+    }
+
+    /**
+     * Replaces variable marker in arguments with directory suitable for numbered/named operations.
+     *
+     * @param dir the desired restore directory for the operation
+     * @param args the restore arguments (one may be the marker to be replaced)
+     * @return the expanded arguments
+     */
+    public static List<String> replaceRestoreDir(Path dir, String... args) {
+        return Stream.of(args)
+                .map(arg -> {
+                    if (RESTORE_DIR_VARIABLE.equals(arg)) {
+                        return dir.toString();
+                    } else {
+                        return arg;
+                    }
+                })
+                .toList();
     }
 
     /**
