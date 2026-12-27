@@ -1,6 +1,7 @@
 package dk.mada.backup.restore.java;
 
 import dk.mada.backup.restore.cmds.Info;
+import dk.mada.backup.restore.cmds.Unpack;
 import dk.mada.backup.restore.cmds.Verify;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.logging.LoggerConfig;
@@ -21,7 +22,7 @@ import picocli.CommandLine.ScopeType;
         version = "@@VERSION@@",
         description = "Restore (or verify) mada backup set.",
         scope = ScopeType.INHERIT,
-        subcommands = {Info.class, Verify.class})
+        subcommands = {Info.class, Unpack.class, Verify.class})
 public final class Restore implements Callable<Integer> {
     @Override
     public Integer call() throws Exception {

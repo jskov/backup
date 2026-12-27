@@ -2,14 +2,12 @@ package dk.mada.accept;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dk.mada.backup.impl.output.DirectoryDeleter;
 import dk.mada.backup.restore.RestoreExecutor.Result;
 import dk.mada.fixture.MakeBackup;
 import dk.mada.fixture.MakeBackup.Backups;
 import dk.mada.fixture.MakeRestore;
+import dk.mada.fixture.TestDataPrepper;
 import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.stream.Stream;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Makes a backup, checks (inner) archives can be unpacked and verified.
+ * Makes a backup, checks (inner, plaintext) archives can be unpacked and verified.
  */
 @Tag("accept")
 @DisabledIfEnvironmentVariable(
@@ -63,9 +61,6 @@ class BackupUnpackVerifyArchiveLayerTest {
     }
 
     static Stream<Result> unpackNamedArchiveResults() {
-        Path restoreDir = Paths.get("build/backup-restored");
-        DirectoryDeleter.delete(restoreDir);
-        String dirPath = restoreDir.toAbsolutePath().toString();
-        return MakeRestore.runNamedScriptAndJavaRestore(backups, "unpack", "-a", dirPath);
+        return MakeRestore.runNamedScriptAndJavaRestore(backups, "unpack", "-a", TestDataPrepper.RESTORE_DIR_VARIABLE);
     }
 }
