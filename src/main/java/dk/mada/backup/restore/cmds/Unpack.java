@@ -2,6 +2,10 @@ package dk.mada.backup.restore.cmds;
 
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
+
+import dk.mada.backup.gpg.GpgDecryptedInputStream;
+import dk.mada.backup.restore.java.BackupSet;
+import dk.mada.backup.restore.java.BackupSet.Archive;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.backup.restore.java.Restore.BaseArgs;
@@ -15,6 +19,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
@@ -41,6 +47,8 @@ public final class Unpack implements Callable<Integer> {
     @Option(names = {"-a", "--archives"})
     boolean onlyArchives;
 
+    
+    
     @Parameters(arity = "1")
     Path targetDirectory;
 
@@ -50,14 +58,24 @@ public final class Unpack implements Callable<Integer> {
 
         LocalBackupSet backup = baseArgs.backupSetMetadata();
         AtomicInteger counter = new AtomicInteger(0);
-        List<IndexedCrypt> indexedByName = backup.backupSetData().crypts().stream()
-                .sorted((a, b) -> a.name().compareTo(b.name()))
-                .map(c -> new IndexedCrypt(counter.incrementAndGet(), c))
-                .toList();
-
+        
+        
+        
+        BackupSet bData = backup.backupSetData();
+        List<Crypt> crypts = bData.crypts();
+        List<Archive> archives = bData.archives();
+        int cryptCount = crypts.size();
+        if (cryptCount != archives.size()) {
+            throw new IllegalArgumentException("Crypts and archives should match count?!");
+        }
+        
+        List<IndexedCryptArchive> indexed = IntStream.range(0, cryptCount)
+            .mapToObj(ix -> new IndexedCryptArchive(ix, crypts.get(ix), archives.get(ix)))
+            .toList();
+            
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
-            indexedByName.forEach(ic -> unpackArchive(ic));
+            indexed.forEach(ica -> unpackArchive(ica));
             return 0; // FIXME
         } else {
             logger.info("Unpacking ...");
@@ -65,32 +83,23 @@ public final class Unpack implements Callable<Integer> {
         return 0; // FIXME
     }
 
-    private void unpackArchive(IndexedCrypt ic) {}
+    private void unpackArchive(IndexedCryptArchive ic) {
+        Crypt crypt = ic.c();
+        Archive archive = ic.a();
+        logger.info(" {} {} {}", ic.ix(), crypt, archive);
+        
+        Path cryptedFile = baseArgs.backupSetDataDir().resolve(crypt.name());
+        Path archiveFile = targetDirectory.resolve(archive.name());
+        logger.info("Decrypt {} to {}", cryptedFile, archiveFile);
 
-    private IndexedLine verifyCryptArchive(Path target, int numberOfEntries, IndexedCrypt ic) {
-        Crypt c = ic.c;
-
-        String name = c.name();
-        FileStatus fileState = probeFile(target, name);
-
-        String failMsg = "";
-        boolean failed = false;
-        if (fileState.actualSize != c.size()) {
-            failed = true;
-            failMsg = "expected size " + c.size() + " but was " + fileState.actualSize;
+        try (InputStream is = Files.newInputStream(cryptedFile);
+                BufferedInputStream bis = new BufferedInputStream(is);
+                GpgDecryptedInputStream gis = new GpgDecryptedInputStream(bis)) {
+            Files.copy(gis, archiveFile);
         }
-        if (!fileState.actualXxh().equals(c.xxh())) {
-            if (failed) {
-                failMsg += ", ";
-            }
-            failed = true;
-            failMsg += "expected xxh " + c.xxh().hex() + " but was "
-                    + fileState.actualXxh().hex();
-        }
-        String stateMsg = failed ? ("BAD [" + failMsg + "]") : "ok";
-        return new IndexedLine(
-                ic.ix(), failed, " - (" + ic.ix() + "/" + numberOfEntries + ") " + name + "... " + stateMsg);
+        
     }
+    
 
     record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
 
@@ -100,12 +109,13 @@ public final class Unpack implements Callable<Integer> {
     }
 
     /**
-     * Crypt entry indexed by its name.
+     * Crypt and archive information entries indexed by location in backup set.
      *
      * @param ix the index
      * @param c the crypt data
+     * @param a the archive data
      **/
-    record IndexedCrypt(int ix, Crypt c) {}
+    record IndexedCryptArchive(int ix, Crypt c, Archive a) {}
 
     /**
      * Indexed output line.
