@@ -2,8 +2,8 @@ package dk.mada.backup.impl.output;
 
 import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupOutputType;
+import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgEncryptionInfo;
 import dk.mada.backup.gpg.GpgProcessException;
-import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreScriptWriter;
 import java.nio.file.Path;
 
@@ -30,7 +30,7 @@ public interface BackupPolicy {
     Limits limits();
 
     /** {@return the GPG information} */
-    GpgStreamInfo gpgInfo();
+    GpgEncryptionInfo gpgInfo();
 
     /**
      * Called when the backup is starting. This allows the policy implementation to check desired state before starting the

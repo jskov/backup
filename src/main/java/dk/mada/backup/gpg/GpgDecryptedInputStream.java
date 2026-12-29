@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -60,7 +61,7 @@ public final class GpgDecryptedInputStream extends FilterInputStream {
     private static final int GPG_STDERR_MAX_WAIT_SECONDS = 5;
 
     /** GPG information. */
-    private final GpgStreamInfo gpgInfo;
+    private final GpgDecryptionInfo gpgInfo;
     /** Latch signaling completion of the (stdout) GPG process. */
     private final CountDownLatch gpgStdinDone = new CountDownLatch(1);
     /** Latch signaling completed capture of the stderr from the GPG process. */
@@ -84,12 +85,19 @@ public final class GpgDecryptedInputStream extends FilterInputStream {
      *
      * @throws GpgProcessException if the GPG process fails
      */
-    public GpgDecryptedInputStream(InputStream in, GpgStreamInfo gpgInfo) throws GpgProcessException {
+    public GpgDecryptedInputStream(InputStream in, GpgDecryptionInfo gpgInfo) throws GpgProcessException {
         super(in);
         this.gpgInfo = gpgInfo;
 
         gpgSource = startGpgBackgroundProcess();
     }
+
+    /**
+     * The information to decrypt a GPG stream.
+     *
+     * @param gpgEnvOverrides environment overrides
+     */
+    public record GpgDecryptionInfo(Map<String, String> gpgEnvOverrides) {}
 
     @Override
     public int read() throws IOException {
@@ -136,6 +144,7 @@ public final class GpgDecryptedInputStream extends FilterInputStream {
             logger.warn("GPG error message: {}", stderrMessage);
         }
 
+        throwOnFailure(stdoutException);
         throwOnFailure(stderrException);
 
         logger.debug("GPG background process completed");

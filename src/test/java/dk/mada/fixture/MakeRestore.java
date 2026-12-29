@@ -87,7 +87,7 @@ public final class MakeRestore {
      * @return the result
      * @deprecated should eventually be replaced by the dual-run runScriptAndJavaRestore
      */
-    @Deprecated()
+    @Deprecated
     public static Result runRestoreCmd(Path script, String... args) {
         return runRestoreCmd(script, TestDataPrepper.RESTORE_NUMBERED_DEST_DIR, args);
     }

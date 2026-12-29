@@ -3,8 +3,8 @@ package dk.mada.backup.impl.output;
 import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupOutputType;
+import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgEncryptionInfo;
 import dk.mada.backup.gpg.GpgProcessException;
-import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.restore.RestoreScriptReader;
 import dk.mada.backup.restore.RestoreScriptReader.RestoreScriptData;
 import dk.mada.backup.restore.RestoreScriptWriter;
@@ -51,7 +51,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
     /** The backup limits. */
     private final Limits limits;
     /** The GPG information. */
-    private final GpgStreamInfo gpgInfo;
+    private final GpgEncryptionInfo gpgInfo;
     /** The source root directory. */
     private final Path rootDir;
     /** Data from backup being updated. */
@@ -66,7 +66,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
      * @param rootDir   the backup source root directory
      * @param targetDir the backup target directory
      */
-    public NamedBackupPolicy(String name, GpgStreamInfo gpgInfo, Limits limits, Path rootDir, Path targetDir) {
+    public NamedBackupPolicy(String name, GpgEncryptionInfo gpgInfo, Limits limits, Path rootDir, Path targetDir) {
         this.name = name;
         this.gpgInfo = gpgInfo;
         this.limits = limits;
@@ -82,7 +82,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
     }
 
     @Override
-    public GpgStreamInfo gpgInfo() {
+    public GpgEncryptionInfo gpgInfo() {
         return gpgInfo;
     }
 
@@ -158,7 +158,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
         }
 
         try {
-            Process p = new ProcessBuilder("bash", restoreScript.toString(), "verify")
+            Process p = new ProcessBuilder("/bin/bash", restoreScript.toString(), "verify")
                     .directory(targetDir.toFile())
                     .redirectErrorStream(true)
                     .start();

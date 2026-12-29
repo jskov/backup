@@ -45,7 +45,7 @@ class NondestructionTest {
     @BeforeEach
     void createBackupApi() {
         Limits limits = new Limits(MAX_BACKUP_SIZE, MAX_BACKUP_SIZE);
-        api = new BackupApi(TestCertificateInfo.TEST_GPG_INFO, BackupOutputType.NUMBERED, limits);
+        api = new BackupApi(TestCertificateInfo.TEST_GPG_ENCRYPTION_INFO, BackupOutputType.NUMBERED, limits);
     }
 
     @Test

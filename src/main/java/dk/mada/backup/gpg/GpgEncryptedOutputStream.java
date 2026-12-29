@@ -2,6 +2,7 @@ package dk.mada.backup.gpg;
 
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupTargetExistsException;
+import dk.mada.backup.types.GpgId;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.FilterOutputStream;
@@ -10,6 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -59,7 +61,7 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
     private static final int GPG_STDERR_MAX_WAIT_SECONDS = 5;
 
     /** GPG information. */
-    private final GpgStreamInfo gpgInfo;
+    private final GpgEncryptionInfo gpgInfo;
     /** Latch signaling completion of the (stdout) GPG process. */
     private final CountDownLatch gpgStdoutDone = new CountDownLatch(1);
     /** Latch signaling completed capture of the stderr from the GPG process. */
@@ -83,12 +85,20 @@ public final class GpgEncryptedOutputStream extends FilterOutputStream {
      *
      * @throws GpgProcessException if the GPG process fails
      */
-    public GpgEncryptedOutputStream(OutputStream out, GpgStreamInfo gpgInfo) throws GpgProcessException {
+    public GpgEncryptedOutputStream(OutputStream out, GpgEncryptionInfo gpgInfo) throws GpgProcessException {
         super(out);
         this.gpgInfo = gpgInfo;
 
         gpgSink = startGpgBackgroundProcess();
     }
+
+    /**
+     * The information to make a GPG encrypted stream.
+     *
+     * @param recipientKeyId  the key id
+     * @param gpgEnvOverrides environment overrides
+     */
+    public record GpgEncryptionInfo(GpgId recipientKeyId, Map<String, String> gpgEnvOverrides) {}
 
     @Override
     public void write(int b) throws IOException {

@@ -46,7 +46,7 @@ class GpgStreamingTest {
         try (OutputStream os = Files.newOutputStream(cryptedFile);
                 BufferedOutputStream bos = new BufferedOutputStream(os);
                 GpgEncryptedOutputStream sutOutputStream =
-                        new GpgEncryptedOutputStream(bos, TestCertificateInfo.TEST_GPG_INFO)) {
+                        new GpgEncryptedOutputStream(bos, TestCertificateInfo.TEST_GPG_ENCRYPTION_INFO)) {
             Files.copy(originFile, sutOutputStream);
         } catch (Exception e) {
             logger.warn("Failed", e);
@@ -77,13 +77,13 @@ class GpgStreamingTest {
         try (OutputStream os = Files.newOutputStream(cryptedFile);
                 BufferedOutputStream bos = new BufferedOutputStream(os);
                 GpgEncryptedOutputStream encryptedOutput =
-                        new GpgEncryptedOutputStream(bos, TestCertificateInfo.TEST_GPG_INFO)) {
+                        new GpgEncryptedOutputStream(bos, TestCertificateInfo.TEST_GPG_ENCRYPTION_INFO)) {
             Files.copy(originFile, encryptedOutput);
         }
 
         try (InputStream encryptedInput = Files.newInputStream(cryptedFile);
                 GpgDecryptedInputStream decryptedInput =
-                        new GpgDecryptedInputStream(encryptedInput, TestCertificateInfo.TEST_GPG_INFO)) {
+                        new GpgDecryptedInputStream(encryptedInput, TestCertificateInfo.TEST_GPG_DECRYPTION_INFO)) {
             Files.copy(decryptedInput, decryptedFile);
         }
 

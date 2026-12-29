@@ -2,7 +2,7 @@ package dk.mada.backup.api;
 
 import dk.mada.backup.BackupCreator;
 import dk.mada.backup.api.BackupArguments.Limits;
-import dk.mada.backup.gpg.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgEncryptionInfo;
 import dk.mada.backup.impl.output.BackupPolicy;
 import dk.mada.backup.impl.output.NamedBackupPolicy;
 import dk.mada.backup.impl.output.NumberedBackupPolicy;
@@ -15,7 +15,7 @@ public class BackupApi {
     /** The backup output type. */
     private BackupOutputType outputType;
     /** The GPG information. */
-    private GpgStreamInfo gpgInfo;
+    private GpgEncryptionInfo gpgInfo;
     /** The backup limits. */
     private Limits limits;
 
@@ -26,7 +26,7 @@ public class BackupApi {
      * @param outputType    the desired backup output type
      * @param limits        the backup limits
      */
-    public BackupApi(GpgStreamInfo gpgStreamInfo, BackupOutputType outputType, Limits limits) {
+    public BackupApi(GpgEncryptionInfo gpgStreamInfo, BackupOutputType outputType, Limits limits) {
         this.gpgInfo = gpgStreamInfo;
         this.outputType = outputType;
         this.limits = limits;

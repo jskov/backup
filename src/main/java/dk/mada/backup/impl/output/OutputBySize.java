@@ -2,8 +2,8 @@ package dk.mada.backup.impl.output;
 
 import dk.mada.backup.FileInfo;
 import dk.mada.backup.gpg.GpgEncryptedOutputStream;
+import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgEncryptionInfo;
 import dk.mada.backup.gpg.GpgProcessException;
-import dk.mada.backup.gpg.GpgStreamInfo;
 import dk.mada.backup.splitter.SplitterOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -33,7 +33,7 @@ public final class OutputBySize implements BackupStreamWriter {
      * @param gpgInfo        the GPG information
      * @throws GpgProcessException if GPG failed
      */
-    public OutputBySize(Path targetDir, String name, long cryptSplitSize, GpgStreamInfo gpgInfo)
+    public OutputBySize(Path targetDir, String name, long cryptSplitSize, GpgEncryptionInfo gpgInfo)
             throws GpgProcessException {
         sos = new SplitterOutputStream(targetDir, name, ".crypt", cryptSplitSize);
         eos = new GpgEncryptedOutputStream(sos, gpgInfo);
