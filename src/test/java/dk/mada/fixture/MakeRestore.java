@@ -102,7 +102,7 @@ public final class MakeRestore {
      */
     private static Result runRestoreCmd(Path script, Path restoreDir, String... args) {
         DirectoryDeleter.delete(restoreDir);
-        
+
         List<String> expandedArgs = TestDataPrepper.replaceRestoreDir(restoreDir, args);
         return RestoreExecutor.runRestoreScript(
                 script, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES, expandedArgs);

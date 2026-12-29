@@ -2,11 +2,11 @@ package dk.mada.backup.restore.cmds;
 
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
-
 import dk.mada.backup.gpg.GpgDecryptedInputStream;
 import dk.mada.backup.restore.java.BackupSet;
 import dk.mada.backup.restore.java.BackupSet.Archive;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
+import dk.mada.backup.restore.java.BackupSet.IndexedArchives;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.backup.restore.java.Restore.BaseArgs;
 import dk.mada.backup.types.Xxh3;
@@ -19,9 +19,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.IntStream;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
@@ -56,8 +53,7 @@ public final class Unpack implements Callable<Integer> {
         Instant start = Instant.now();
 
         LocalBackupSet backup = baseArgs.backupSetMetadata();
-        AtomicInteger counter = new AtomicInteger(0);
-        
+
         if (Files.exists(targetDirectory)) {
             logger.error("Will not unpack to existing folder {}", targetDirectory);
             return 1;
@@ -67,7 +63,7 @@ public final class Unpack implements Callable<Integer> {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to create " + targetDirectory, e);
         }
-        
+
         BackupSet bData = backup.backupSetData();
         List<Crypt> crypts = bData.crypts();
         List<Archive> archives = bData.archives();
@@ -75,14 +71,12 @@ public final class Unpack implements Callable<Integer> {
         if (cryptCount != archives.size()) {
             throw new IllegalArgumentException("Crypts and archives should match count?!");
         }
-        
-        List<IndexedCryptArchive> indexed = IntStream.range(0, cryptCount)
-            .mapToObj(ix -> new IndexedCryptArchive(ix, crypts.get(ix), archives.get(ix)))
-            .toList();
-            
+
+        List<IndexedArchives> indexed = bData.indexedArchives();
+
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
-            indexed.forEach(ica -> unpackArchive(ica));
+            indexed.forEach(ia -> unpackArchive(ia));
             return 0;
         } else {
             logger.info("Unpacking ...");
@@ -99,11 +93,11 @@ public final class Unpack implements Callable<Integer> {
      *
      * @param ic the indexed file information
      */
-    private void unpackArchive(IndexedCryptArchive ic) {
-        Crypt crypt = ic.c();
-        Archive archive = ic.a();
-        logger.info(" {} {} {}", ic.ix(), crypt, archive);
-        
+    private void unpackArchive(IndexedArchives ia) {
+        Crypt crypt = ia.c();
+        Archive archive = ia.a();
+        logger.info(" {} {} {}", ia.ix(), crypt, archive);
+
         Path cryptedFile = baseArgs.backupSetDataDir().resolve(crypt.name());
         Path archiveFile = targetDirectory.resolve(archive.name());
         logger.info("Decrypt {} to {}", cryptedFile, archiveFile);
