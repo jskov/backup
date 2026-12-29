@@ -4,7 +4,7 @@ import dk.mada.backup.FileInfo;
 import dk.mada.backup.api.BackupException;
 import dk.mada.backup.api.BackupTargetExistsException;
 import dk.mada.backup.gpg.GpgEncryptedOutputStream;
-import dk.mada.backup.gpg.GpgStreamInfo;
+import dk.mada.backup.gpg.GpgEncryptedOutputStream.GpgEncryptionInfo;
 import dk.mada.backup.impl.output.TarContainerBuilder.Entry;
 import dk.mada.backup.restore.RestoreScriptReader.DataArchive;
 import dk.mada.backup.restore.RestoreScriptReader.DataRootFile;
@@ -47,7 +47,7 @@ public final class OutputByName implements BackupStreamWriter {
     /** Target directory for the files split from the stream. */
     private final Path targetDir;
     /** The information needed to build a GPG stream. */
-    private final GpgStreamInfo gpgInfo;
+    private final GpgEncryptionInfo gpgInfo;
 
     /** Data about the previous backup. */
     private final RestoreScriptData prevBackupData;
@@ -75,7 +75,7 @@ public final class OutputByName implements BackupStreamWriter {
      * @param gpgInfo            the GPG information
      */
     public OutputByName(
-            long maxRootElementSize, RestoreScriptData prevBackupData, Path targetDir, GpgStreamInfo gpgInfo) {
+            long maxRootElementSize, RestoreScriptData prevBackupData, Path targetDir, GpgEncryptionInfo gpgInfo) {
         this.targetDir = targetDir;
         this.gpgInfo = gpgInfo;
         this.prevBackupData = prevBackupData;
