@@ -98,15 +98,12 @@ class ReadPerformanceTest {
     private final ByteBuffer byteBuf;
     /** Hex formatter. */
     private final HexFormat formatter = HexFormat.of();
-    /** Digester. */
-    private final MessageDigest digest;
     /** Time used to digest files. */
     long totalTimeSpentDigestingMs = 0;
 
     ReadPerformanceTest() throws NoSuchAlgorithmException {
         // CORRETTO
         // this performed marginally better; com.amazon.corretto.crypto.provider.AmazonCorrettoCryptoProvider.install()
-        digest = MessageDigest.getInstance("SHA-256");
         byteBuf = ByteBuffer.allocate(MAX_FILE_SIZE);
     }
 
@@ -150,8 +147,8 @@ class ReadPerformanceTest {
     }
 
     @SuppressWarnings("unused")
-    private FileInfo hexChecksum(Path rootDir, Path file) {
-        digest.reset();
+    private FileInfo hexChecksum(Path rootDir, Path file) throws NoSuchAlgorithmException {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
         try (InputStream is = Files.newInputStream(file);
                 BufferedInputStream bis = new BufferedInputStream(is)) {
             int read;
@@ -169,9 +166,9 @@ class ReadPerformanceTest {
     }
 
     private FileInfo hexChecksumByMapping(Path rootDir, Path file) {
-        digest.reset();
         try (RandomAccessFile raf = new RandomAccessFile(file.toFile(), "r");
                 FileChannel channel = raf.getChannel()) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
             MappedByteBuffer mbb = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size());
 
@@ -181,8 +178,8 @@ class ReadPerformanceTest {
             totalTimeSpentDigestingMs += total;
 
             return new FileInfo(rootDir.relativize(file), formatter.formatHex(digest.digest()));
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to compute checksum for " + file, e);
+        } catch (IOException | NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Failed to compute checksum for " + file, e);
         }
     }
 
@@ -231,9 +228,9 @@ class ReadPerformanceTest {
     }
 
     @SuppressWarnings("unused")
-    private FileInfo hexChecksumByChannel(Path rootDir, Path file) {
+    private FileInfo hexChecksumByChannel(Path rootDir, Path file) throws NoSuchAlgorithmException {
         byteBuf.clear();
-        digest.reset();
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
         try (RandomAccessFile raf = new RandomAccessFile(file.toFile(), "r");
                 FileChannel channel = raf.getChannel()) {
 
