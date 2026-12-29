@@ -29,19 +29,21 @@ public record BackupSet(
         BackupMetadata backupMetadata, List<Crypt> crypts, List<Archive> archives, List<DataFile> files) {
 
     /**
-     * Crypt and archive information entries indexed by location in backup set.
+     * Crypt and archive information indexed by location in backup set.
      *
      * @param ix the index
+     * @param total the total number of entries in the backup set
      * @param c the crypt data
      * @param a the archive data
      **/
-    public record IndexedArchives(int ix, Crypt c, Archive a) {}
+    public record IndexedArchives(int ix, int total, Crypt c, Archive a) {}
 
     /** {@return indexed information about matched encrypted and unencrypted archives} */
     public List<IndexedArchives> indexedArchives() {
-        return IntStream.range(0, crypts.size())
-            .mapToObj(ix -> new IndexedArchives(ix, crypts.get(ix), archives.get(ix)))
-            .toList();
+        int total = crypts.size();
+        return IntStream.range(0, total)
+                .mapToObj(ix -> new IndexedArchives(ix + 1, total, crypts.get(ix), archives.get(ix)))
+                .toList();
     }
 
     /**

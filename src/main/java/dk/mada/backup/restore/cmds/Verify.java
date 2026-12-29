@@ -3,6 +3,7 @@ package dk.mada.backup.restore.cmds;
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
+import dk.mada.backup.restore.java.BackupSet.IndexedArchives;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.backup.restore.java.Restore.BaseArgs;
 import dk.mada.backup.types.Xxh3;
@@ -15,7 +16,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,15 +80,11 @@ public final class Verify implements Callable<Integer> {
         Instant start = Instant.now();
 
         LocalBackupSet backup = baseArgs.backupSetMetadata();
-        AtomicInteger counter = new AtomicInteger(0);
-        List<IndexedCrypt> indexedByName = backup.backupSetData().crypts().stream()
-                .sorted((a, b) -> a.name().compareTo(b.name()))
-                .map(c -> new IndexedCrypt(counter.incrementAndGet(), c))
-                .toList();
 
-        int numberOfEntries = backup.backupSetData().crypts().size();
-        List<IndexedLine> verificationResult = indexedByName.parallelStream()
-                .map(ic -> verifyCryptArchive(targetDir, numberOfEntries, ic))
+        List<IndexedArchives> indexedArchives = backup.backupSetData().indexedArchives();
+
+        List<IndexedLine> verificationResult = indexedArchives.parallelStream()
+                .map(ac -> verifyCryptArchive(targetDir, ac))
                 .toList();
 
         String output = verificationResult.stream()
@@ -101,8 +97,8 @@ public final class Verify implements Callable<Integer> {
         return verificationResult.stream().anyMatch(IndexedLine::failedCheck) ? 1 : 0;
     }
 
-    private IndexedLine verifyCryptArchive(Path target, int numberOfEntries, IndexedCrypt ic) {
-        Crypt c = ic.c;
+    private IndexedLine verifyCryptArchive(Path target, IndexedArchives ia) {
+        Crypt c = ia.c();
 
         String name = c.name();
         FileStatus fileState = probeFile(target, name);
@@ -122,8 +118,7 @@ public final class Verify implements Callable<Integer> {
                     + fileState.actualXxh().hex();
         }
         String stateMsg = failed ? ("BAD [" + failMsg + "]") : "ok";
-        return new IndexedLine(
-                ic.ix(), failed, " - (" + ic.ix() + "/" + numberOfEntries + ") " + name + "... " + stateMsg);
+        return new IndexedLine(ia.ix(), failed, " - (" + ia.ix() + "/" + ia.total() + ") " + name + "... " + stateMsg);
     }
 
     record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
