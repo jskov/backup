@@ -2,6 +2,7 @@ package dk.mada.fixture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dk.mada.backup.impl.output.DirectoryDeleter;
 import dk.mada.backup.restore.RestoreExecutor;
 import dk.mada.backup.restore.RestoreExecutor.Result;
 import dk.mada.backup.restore.java.Restore;
@@ -100,6 +101,8 @@ public final class MakeRestore {
      * @return the restore result
      */
     private static Result runRestoreCmd(Path script, Path restoreDir, String... args) {
+        DirectoryDeleter.delete(restoreDir);
+        
         List<String> expandedArgs = TestDataPrepper.replaceRestoreDir(restoreDir, args);
         return RestoreExecutor.runRestoreScript(
                 script, TestCertificateInfo.TEST_KEY_ENVIRONMENT_OVERRIDES, expandedArgs);
@@ -113,10 +116,14 @@ public final class MakeRestore {
      * @return the restore result
      */
     private static Result runJavaRestoreCmd(Path script, Path restoreDir, String... args) {
+        DirectoryDeleter.delete(restoreDir);
+
         List<String> combined = new ArrayList<>();
         combined.addAll(TestDataPrepper.replaceRestoreDir(restoreDir, args));
         combined.add("-b");
         combined.add(script.toString());
+        combined.add("--gpg-homedir");
+        combined.add(TestCertificateInfo.ABS_TEST_GNUPG_HOME);
 
         LoggerCapture.clear();
         int res = Restore.mainReturn(combined.toArray(new String[combined.size()]));

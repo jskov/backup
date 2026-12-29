@@ -40,7 +40,6 @@ class BackupUnpackVerifyArchiveLayerTest {
     @MethodSource("unpackNamedArchiveResults")
     void backupNamedArchivesCanBeUnpacked(Result res) {
         System.out.println("XX " + res.output());
-        assertThat(res.exitValue()).isZero();
         assertThat(res.output())
                 .contains("Unpacking directory archives...")
                 .contains("Verifying integrity of archives in ")
@@ -58,6 +57,7 @@ class BackupUnpackVerifyArchiveLayerTest {
                 .contains(" - (11/12) file-root2 with space.bin... ok")
                 .contains(" - (12/12) file-tricky.tar... ok")
                 .contains("Success!");
+        assertThat(res.exitValue()).isZero();
     }
 
     static Stream<Result> unpackNamedArchiveResults() {

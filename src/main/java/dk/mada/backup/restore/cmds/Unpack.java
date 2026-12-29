@@ -48,8 +48,6 @@ public final class Unpack implements Callable<Integer> {
     @Option(names = {"-a", "--archives"})
     boolean onlyArchives;
 
-    
-    
     @Parameters(arity = "1")
     Path targetDirectory;
 
@@ -60,7 +58,15 @@ public final class Unpack implements Callable<Integer> {
         LocalBackupSet backup = baseArgs.backupSetMetadata();
         AtomicInteger counter = new AtomicInteger(0);
         
-        
+        if (Files.exists(targetDirectory)) {
+            logger.error("Will not unpack to existing folder {}", targetDirectory);
+            return 1;
+        }
+        try {
+            Files.createDirectories(targetDirectory);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to create " + targetDirectory, e);
+        }
         
         BackupSet bData = backup.backupSetData();
         List<Crypt> crypts = bData.crypts();
