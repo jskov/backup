@@ -158,7 +158,7 @@ public final class NamedBackupPolicy implements BackupPolicy {
         }
 
         try {
-            Process p = new ProcessBuilder("bash", restoreScript.toString(), "verify")
+            Process p = new ProcessBuilder("/bin/bash", restoreScript.toString(), "verify")
                     .directory(targetDir.toFile())
                     .redirectErrorStream(true)
                     .start();
