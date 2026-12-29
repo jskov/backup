@@ -83,13 +83,22 @@ public final class Unpack implements Callable<Integer> {
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
             indexed.forEach(ica -> unpackArchive(ica));
-            return 0; // FIXME
+            return 0;
         } else {
             logger.info("Unpacking ...");
         }
         return 0; // FIXME
     }
 
+    /**
+     * Decrypts archive layer file and stores it to disk.
+     *
+     * TODO: this could compute checksums directly and just pass
+     * the result for verification (instead of processing all
+     * bytes again in verification).
+     *
+     * @param ic the indexed file information
+     */
     private void unpackArchive(IndexedCryptArchive ic) {
         Crypt crypt = ic.c();
         Archive archive = ic.a();
