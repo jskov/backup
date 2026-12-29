@@ -1,7 +1,5 @@
 package dk.mada.backup.restore.cmds;
 
-import com.dynatrace.hash4j.hashing.HashStream64;
-import com.dynatrace.hash4j.hashing.Hashing;
 import dk.mada.backup.gpg.GpgDecryptedInputStream;
 import dk.mada.backup.restore.java.BackupSet;
 import dk.mada.backup.restore.java.BackupSet.Archive;
@@ -9,7 +7,6 @@ import dk.mada.backup.restore.java.BackupSet.Crypt;
 import dk.mada.backup.restore.java.BackupSet.IndexedArchives;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.backup.restore.java.Restore.BaseArgs;
-import dk.mada.backup.types.Xxh3;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,8 +33,6 @@ import picocli.CommandLine.Parameters;
 @Command(name = "unpack", description = "Unpack the backup set")
 public final class Unpack implements Callable<Integer> {
     private static final Logger logger = LoggerFactory.getLogger(Unpack.class);
-    /** The buffer size to use when processing files. */
-    private static final int FILE_READ_BUFFER_SIZE = 4 * 8192;
 
     /** Command base arguments. */
     @Mixin
@@ -80,7 +75,8 @@ public final class Unpack implements Callable<Integer> {
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
             indexed.forEach(ia -> unpackArchive(targetDirectory, ia));
-            return 0;
+
+            return Verify.verifyArchives(backup, targetDirectory);
         } else {
             logger.info("Unpacking ...");
         }
@@ -111,55 +107,6 @@ public final class Unpack implements Callable<Integer> {
             Files.copy(gis, archiveFile);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to unpack " + cryptedFile + " to " + archiveFile, e);
-        }
-    }
-
-    record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
-
-    private FileStatus probeFile(Path dir, String name) {
-        Path file = dir.resolve(name);
-        return new FileStatus(name, fileLength(file), xxhSum(file));
-    }
-
-    /**
-     * Crypt and archive information entries indexed by location in backup set.
-     *
-     * @param ix the index
-     * @param c the crypt data
-     * @param a the archive data
-     **/
-    record IndexedCryptArchive(int ix, Crypt c, Archive a) {}
-
-    /**
-     * Indexed output line.
-     *
-     * @param ix the index
-     * @param failedCheck true if the corresponding crypt did not match
-     * @param line the text line to print out
-     */
-    record IndexedLine(int ix, boolean failedCheck, String line) {}
-
-    private long fileLength(Path file) {
-        try {
-            return Files.size(file);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to get length of " + file, e);
-        }
-    }
-
-    private Xxh3 xxhSum(Path file) {
-        byte[] buffer = new byte[FILE_READ_BUFFER_SIZE];
-
-        try (InputStream is = Files.newInputStream(file);
-                BufferedInputStream bis = new BufferedInputStream(is)) {
-            HashStream64 hashStream = Hashing.xxh3_64().hashStream();
-            int read;
-            while ((read = bis.read(buffer)) > 0) {
-                hashStream.putBytes(buffer, 0, read);
-            }
-            return Xxh3.of(hashStream.getAsLong());
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to compute xxh3 for " + file, e);
         }
     }
 }

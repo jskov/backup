@@ -2,6 +2,7 @@ package dk.mada.backup.restore.cmds;
 
 import com.dynatrace.hash4j.hashing.HashStream64;
 import com.dynatrace.hash4j.hashing.Hashing;
+import dk.mada.backup.restore.java.BackupSet.Archive;
 import dk.mada.backup.restore.java.BackupSet.Crypt;
 import dk.mada.backup.restore.java.BackupSet.IndexedArchives;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
@@ -56,7 +57,7 @@ public final class Verify implements Callable<Integer> {
         if (optCryptsDir != null) {
             return verifyEncryptedArchives(optCryptsDir);
         } else if (optArchivesDirArg != null) {
-            return verifyArchives(optArchivesDirArg);
+            return verifyArchives(baseArgs.backupSetMetadata(), optArchivesDirArg);
         } else if (optFilesDirs != null) {
             return verifyFiles(optFilesDirs);
         }
@@ -70,10 +71,10 @@ public final class Verify implements Callable<Integer> {
         return filesDir != null ? 0 : 1;
     }
 
-    private Integer verifyArchives(Path archivesDir) {
+    public static Integer verifyArchives(LocalBackupSet backup, Path archivesDir) {
         logger.info("Verifying integrity of archives in '{}'...", archivesDir);
         Instant start = Instant.now();
-        return processAndVerifyArchives(baseArgs.backupSetMetadata(), archivesDir, start, Verify::verifyInnerArchive);
+        return processAndVerifyArchives(backup, archivesDir, start, Verify::verifyInnerArchive);
     }
 
     private Integer verifyEncryptedArchives(Path targetDir) {
@@ -100,32 +101,46 @@ public final class Verify implements Callable<Integer> {
         return verificationResult.stream().anyMatch(IndexedLine::failedCheck) ? 1 : 0;
     }
 
-    private static IndexedLine verifyInnerArchive(Path target, IndexedArchives ia) {
-        return new IndexedLine(ia.ix(), true, "xx");
+    private static IndexedLine verifyInnerArchive(Path targetDir, IndexedArchives ia) {
+        Archive a = ia.a();
+
+        String name = a.name();
+        Xxh3 expectedXxh = a.xxh();
+        long expectedSize = a.size();
+        FileStatus fileState = probeFile(targetDir, name);
+
+        return compare(ia, name, fileState, expectedXxh, expectedSize);
     }
 
-    private static IndexedLine verifyCryptArchive(Path target, IndexedArchives ia) {
-        Crypt c = ia.c();
-
-        String name = c.name();
-        FileStatus fileState = probeFile(target, name);
-
+    private static IndexedLine compare(
+            IndexedArchives ia, String name, FileStatus fileState, Xxh3 expectedXxh, long expectedSize) {
         String failMsg = "";
         boolean failed = false;
-        if (fileState.actualSize != c.size()) {
+        if (fileState.actualSize != expectedSize) {
             failed = true;
-            failMsg = "expected size " + c.size() + " but was " + fileState.actualSize;
+            failMsg = "expected size " + expectedSize + " but was " + fileState.actualSize;
         }
-        if (!fileState.actualXxh().equals(c.xxh())) {
+        if (!fileState.actualXxh().equals(expectedXxh)) {
             if (failed) {
                 failMsg += ", ";
             }
             failed = true;
-            failMsg += "expected xxh " + c.xxh().hex() + " but was "
+            failMsg += "expected xxh " + expectedXxh.hex() + " but was "
                     + fileState.actualXxh().hex();
         }
         String stateMsg = failed ? ("BAD [" + failMsg + "]") : "ok";
         return new IndexedLine(ia.ix(), failed, " - (" + ia.ix() + "/" + ia.total() + ") " + name + "... " + stateMsg);
+    }
+
+    private static IndexedLine verifyCryptArchive(Path targetDir, IndexedArchives ia) {
+        Crypt c = ia.c();
+
+        String name = c.name();
+        Xxh3 expectedXxh = c.xxh();
+        long expectedSize = c.size();
+        FileStatus fileState = probeFile(targetDir, name);
+
+        return compare(ia, name, fileState, expectedXxh, expectedSize);
     }
 
     record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
