@@ -13,6 +13,7 @@ import dk.mada.backup.types.Xxh3;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -94,12 +95,12 @@ public final class Unpack implements Callable<Integer> {
 
         try (InputStream is = Files.newInputStream(cryptedFile);
                 BufferedInputStream bis = new BufferedInputStream(is);
-                GpgDecryptedInputStream gis = new GpgDecryptedInputStream(bis)) {
+                GpgDecryptedInputStream gis = new GpgDecryptedInputStream(bis, baseArgs.decryptionInfo())) {
             Files.copy(gis, archiveFile);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to unpack " + cryptedFile + " to " + archiveFile, e);
         }
-        
     }
-    
 
     record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
 

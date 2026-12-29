@@ -1,13 +1,18 @@
 package dk.mada.backup.restore.java;
 
+import dk.mada.backup.gpg.GpgDecryptedInputStream.GpgDecryptionInfo;
 import dk.mada.backup.restore.cmds.Info;
 import dk.mada.backup.restore.cmds.Unpack;
 import dk.mada.backup.restore.cmds.Verify;
 import dk.mada.backup.restore.java.BackupSet.LocalBackupSet;
 import dk.mada.logging.LoggerConfig;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+
+import org.jspecify.annotations.Nullable;
+
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -38,6 +43,10 @@ public final class Restore implements Callable<Integer> {
                 description = "Define the location of the backup set")
         private Path argBackupSet;
 
+        /** GPG home dir option. */
+        @Option(names = "--gpg-homedir", description = "alternative GPG home dir", paramLabel = "DIR")
+        @Nullable private Path gpgHomeDir;
+
         /** {@return the directory holding the backup set files} */
         public Path backupSetDataDir() {
             return Objects.requireNonNull(argBackupSet.getParent());
@@ -46,6 +55,15 @@ public final class Restore implements Callable<Integer> {
         /** {@return local backup set metadata read from the specified directory} */
         public LocalBackupSet backupSetMetadata() {
             return LocalBackupSet.newFromRestoreScript(argBackupSet);
+        }
+
+        /* {@return information for decryption with GPG} */
+        public GpgDecryptionInfo decryptionInfo() {
+            Map<String, String> envOverrides = Map.of();
+            if (gpgHomeDir != null) {
+                envOverrides = Map.of("GNUPGHOME", gpgHomeDir.toAbsolutePath().toString());
+            }
+            return new GpgDecryptionInfo(envOverrides);
         }
     }
 
