@@ -18,7 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Callable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
@@ -46,7 +48,7 @@ public final class Unpack implements Callable<Integer> {
     boolean onlyArchives;
 
     @Parameters(arity = "1")
-    Path targetDirectory;
+    @Nullable Path targetDirectoryOpt;
 
     @Override
     public Integer call() {
@@ -54,6 +56,7 @@ public final class Unpack implements Callable<Integer> {
 
         LocalBackupSet backup = baseArgs.backupSetMetadata();
 
+        Path targetDirectory = Objects.requireNonNull(targetDirectoryOpt, "target directory not specified");
         if (Files.exists(targetDirectory)) {
             logger.error("Will not unpack to existing folder {}", targetDirectory);
             return 1;
@@ -76,7 +79,7 @@ public final class Unpack implements Callable<Integer> {
 
         if (onlyArchives) {
             logger.info("Unpacking directory archives...");
-            indexed.forEach(ia -> unpackArchive(ia));
+            indexed.forEach(ia -> unpackArchive(targetDirectory, ia));
             return 0;
         } else {
             logger.info("Unpacking ...");
@@ -93,7 +96,7 @@ public final class Unpack implements Callable<Integer> {
      *
      * @param ic the indexed file information
      */
-    private void unpackArchive(IndexedArchives ia) {
+    private void unpackArchive(Path targetDirectory, IndexedArchives ia) {
         Crypt crypt = ia.c();
         Archive archive = ia.a();
         logger.info(" {} {} {}", ia.ix(), crypt, archive);

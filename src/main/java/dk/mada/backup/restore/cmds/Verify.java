@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,21 +71,23 @@ public final class Verify implements Callable<Integer> {
     }
 
     private Integer verifyArchives(Path archivesDir) {
-        // TODO Auto-generated method stub
-        return archivesDir != null ? 0 : 1;
+        logger.info("Verifying integrity of archives in '{}'...", archivesDir);
+        Instant start = Instant.now();
+        return processAndVerifyArchives(baseArgs.backupSetMetadata(), archivesDir, start, Verify::verifyInnerArchive);
     }
 
     private Integer verifyEncryptedArchives(Path targetDir) {
         logger.info("Verifying integrity of encrypted archives in '{}'...", targetDir);
-
         Instant start = Instant.now();
+        return processAndVerifyArchives(baseArgs.backupSetMetadata(), targetDir, start, Verify::verifyCryptArchive);
+    }
 
-        LocalBackupSet backup = baseArgs.backupSetMetadata();
-
+    private static Integer processAndVerifyArchives(
+            LocalBackupSet backup, Path targetDir, Instant start, BiFunction<Path, IndexedArchives, IndexedLine> op) {
         List<IndexedArchives> indexedArchives = backup.backupSetData().indexedArchives();
 
         List<IndexedLine> verificationResult = indexedArchives.parallelStream()
-                .map(ac -> verifyCryptArchive(targetDir, ac))
+                .map(ac -> op.apply(targetDir, ac))
                 .toList();
 
         String output = verificationResult.stream()
@@ -97,7 +100,11 @@ public final class Verify implements Callable<Integer> {
         return verificationResult.stream().anyMatch(IndexedLine::failedCheck) ? 1 : 0;
     }
 
-    private IndexedLine verifyCryptArchive(Path target, IndexedArchives ia) {
+    private static IndexedLine verifyInnerArchive(Path target, IndexedArchives ia) {
+        return new IndexedLine(ia.ix(), true, "xx");
+    }
+
+    private static IndexedLine verifyCryptArchive(Path target, IndexedArchives ia) {
         Crypt c = ia.c();
 
         String name = c.name();
@@ -123,18 +130,10 @@ public final class Verify implements Callable<Integer> {
 
     record FileStatus(String name, long actualSize, Xxh3 actualXxh) {}
 
-    private FileStatus probeFile(Path dir, String name) {
+    private static FileStatus probeFile(Path dir, String name) {
         Path file = dir.resolve(name);
         return new FileStatus(name, fileLength(file), xxhSum(file));
     }
-
-    /**
-     * Crypt entry indexed by its name.
-     *
-     * @param ix the index
-     * @param c the crypt data
-     **/
-    record IndexedCrypt(int ix, Crypt c) {}
 
     /**
      * Indexed output line.
@@ -145,7 +144,7 @@ public final class Verify implements Callable<Integer> {
      */
     record IndexedLine(int ix, boolean failedCheck, String line) {}
 
-    private long fileLength(Path file) {
+    private static long fileLength(Path file) {
         try {
             return Files.size(file);
         } catch (IOException e) {
@@ -153,7 +152,7 @@ public final class Verify implements Callable<Integer> {
         }
     }
 
-    private Xxh3 xxhSum(Path file) {
+    private static Xxh3 xxhSum(Path file) {
         byte[] buffer = new byte[FILE_READ_BUFFER_SIZE];
 
         try (InputStream is = Files.newInputStream(file);

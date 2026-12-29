@@ -55,7 +55,7 @@ public final class Restore implements Callable<Integer> {
             return LocalBackupSet.newFromRestoreScript(argBackupSet);
         }
 
-        /* {@return information for decryption with GPG} */
+        /** {@return information for decryption with GPG} */
         public GpgDecryptionInfo decryptionInfo() {
             Map<String, String> envOverrides = Map.of();
             if (gpgHomeDir != null) {
