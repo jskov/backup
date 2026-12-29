@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 /**
  * Information for restoring a backup set.
@@ -26,6 +27,24 @@ import java.util.Objects;
  */
 public record BackupSet(
         BackupMetadata backupMetadata, List<Crypt> crypts, List<Archive> archives, List<DataFile> files) {
+
+    /**
+     * Crypt and archive information indexed by location in backup set.
+     *
+     * @param ix the index
+     * @param total the total number of entries in the backup set
+     * @param c the crypt data
+     * @param a the archive data
+     **/
+    public record IndexedArchives(int ix, int total, Crypt c, Archive a) {}
+
+    /** {@return indexed information about matched encrypted and unencrypted archives} */
+    public List<IndexedArchives> indexedArchives() {
+        int total = crypts.size();
+        return IntStream.range(0, total)
+                .mapToObj(ix -> new IndexedArchives(ix + 1, total, crypts.get(ix), archives.get(ix)))
+                .toList();
+    }
 
     /**
      * Parses a restore script to extract the backup set information.
