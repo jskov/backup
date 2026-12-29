@@ -95,7 +95,7 @@ public final class Unpack implements Callable<Integer> {
     private void unpackArchive(Path targetDirectory, IndexedArchives ia) {
         Crypt crypt = ia.c();
         Archive archive = ia.a();
-        logger.info(" {} {} {}", ia.ix(), crypt, archive);
+        logger.trace(" {} {} {}", ia.ix(), crypt, archive);
 
         Path cryptedFile = baseArgs.backupSetDataDir().resolve(crypt.name());
         Path archiveFile = targetDirectory.resolve(archive.name());
