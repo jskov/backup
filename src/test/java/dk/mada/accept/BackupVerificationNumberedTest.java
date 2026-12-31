@@ -2,12 +2,16 @@ package dk.mada.accept;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dk.mada.backup.api.BackupApi;
+import dk.mada.backup.api.BackupArguments.Limits;
 import dk.mada.backup.api.BackupOutputType;
 import dk.mada.backup.impl.output.DirectoryDeleter;
 import dk.mada.backup.restore.RestoreExecutor.Result;
 import dk.mada.fixture.MakeBackup;
 import dk.mada.fixture.MakeRestore;
+import dk.mada.fixture.TestCertificateInfo;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Objects;
@@ -16,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Makes a backup, runs multiple checks on the restore of this backup.
@@ -35,6 +40,25 @@ class BackupVerificationNumberedTest {
     static void makeBackup() throws IOException, ArchiveException {
         restoreScript = MakeBackup.makeBackup(BackupOutputType.NUMBERED, true);
         backupDestDir = Objects.requireNonNull(restoreScript.getParent());
+    }
+
+    @Test
+    void splitBackupWithSpacesInNameCanBeVerifiedAndRestored(@TempDir Path temp) throws IOException {
+        Path source = Files.createDirectory(temp.resolve("source"));
+        Path original = Files.writeString(source.resolve("sample.txt"), "test content");
+        Path destination = temp.resolve("backup");
+        Path restored = temp.resolve("restored files");
+        BackupApi backup = new BackupApi(
+                TestCertificateInfo.TEST_GPG_INFO, BackupOutputType.NUMBERED, new Limits(1024 * 1024, 128));
+        Path script = backup.makeBackup("top cow", source, destination);
+        assertThat(destination.resolve("top cow-02.crypt")).exists();
+
+        Result verify = MakeRestore.runRestoreCmd(script, "verify", "-s");
+        assertThat(verify.exitValue()).as(verify.output()).isZero();
+
+        Result unpack = MakeRestore.runRestoreCmd(script, "unpack", restored.toString());
+        assertThat(unpack.exitValue()).as(unpack.output()).isZero();
+        assertThat(restored.resolve("sample.txt")).hasSameBinaryContentAs(original);
     }
 
     /**

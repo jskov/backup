@@ -143,7 +143,7 @@ verify_files() {
             @@VARS@@
         fi
 
-        if ! (cd $files_dir; expect_file "$size" "$xxh3" "$file" "- ($i/$len) ") ; then
+        if ! (cd "$files_dir" && expect_file "$size" "$xxh3" "$file" "- ($i/$len) ") ; then
             exit 1
         fi
         i=$((i + 1))
@@ -157,12 +157,11 @@ unpack_encrypted_files() {
     shift
     local target="$1"
     shift
-    local crypt_files="$@"
 
     if $onlyArchives; then
-        /bin/cat $crypt_files | $gpg_cmd | (cd "$target" && /bin/tar -x -f -)
+        /bin/cat -- "$@" | $gpg_cmd | (cd "$target" && /bin/tar -x -f -)
     else
-        /bin/cat $crypt_files | $gpg_cmd | (cd "$target" && /bin/tar -x -f - --to-command='/bin/bash -c "[[ \"$TAR_FILENAME\" == ./* ]] && /bin/tar -x -f - || /bin/cat > \"$TAR_FILENAME\""')
+        /bin/cat -- "$@" | $gpg_cmd | (cd "$target" && /bin/tar -x -f - --to-command='/bin/bash -c "[[ \"$TAR_FILENAME\" == ./* ]] && /bin/tar -x -f - || /bin/cat > \"$TAR_FILENAME\""')
     fi
 }
 
@@ -199,12 +198,12 @@ unpack() {
         done
     elif [[ $output_type == "NUMBERED" ]]; then
         # Unpack as one big file
-        local crypt_files=
+        local crypt_files=()
         for l in "${crypts[@]}"; do
             @@VARS_MD5@@
-            crypt_files="$crypt_files $file"
+            crypt_files+=("$file")
         done
-        unpack_encrypted_files $onlyArchives "$target" "$crypt_files"
+        unpack_encrypted_files $onlyArchives "$target" "${crypt_files[@]}"
     else
         echo >/dev/stderr "Unexpected output type: $output_type"
         exit 1
@@ -270,8 +269,7 @@ verify_jotta() {
 }
 
 verify_crypted_files() {
-    local files="$@"
-    /bin/cat $files | $gpg_cmd | (/bin/tar -x -f - --to-command='/bin/bash -c "set -e && [[ \"$TAR_FILENAME\" == ./* ]] && /bin/tar -x -f - --to-command=\"/bin/bash /tmp/verify.sh \\\"\\\$TAR_FILENAME\\\"\" || /bin/bash /tmp/verify.sh \"$TAR_FILENAME\""')
+    /bin/cat -- "$@" | $gpg_cmd | (/bin/tar -x -f - --to-command='/bin/bash -c "set -e && [[ \"$TAR_FILENAME\" == ./* ]] && /bin/tar -x -f - --to-command=\"/bin/bash /tmp/verify.sh \\\"\\\$TAR_FILENAME\\\"\" || /bin/bash /tmp/verify.sh \"$TAR_FILENAME\""')
 }
 
 verify_stream() {
@@ -315,16 +313,16 @@ EOF
         # Verify encrypted files individually
         for l in "${crypts[@]}"; do
             @@VARS_MD5@@
-            verify_crypted_files $file
+            verify_crypted_files "$file"
         done
     elif [[ $output_type == "NUMBERED" ]]; then
         # Verify encrypted files as one big file
-        local crypt_files=
+        local crypt_files=()
         for l in "${crypts[@]}"; do
             @@VARS_MD5@@
-            crypt_files="$crypt_files $file"
+            crypt_files+=("$file")
         done
-        verify_crypted_files $crypt_files
+        verify_crypted_files "${crypt_files[@]}"
     else
         echo >/dev/stderr "Unexpected output type: $output_type"
         exit 1
